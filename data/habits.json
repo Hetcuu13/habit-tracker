@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-30T07:43:14.317Z",
+  "settings": {
+    "theme": {
+      "mode": "auto",
+      "lightStart": "06:00",
+      "darkStart": "18:00"
+    },
+    "notifications": {
+      "enabled": true,
+      "leadMinutes": 60
+    },
+    "weeklySkipLimit": 3,
+    "sync": {
+      "provider": "local",
+      "github": {
+        "owner": "",
+        "repo": "",
+        "branch": "main",
+        "path": "data/habits.json"
+      }
+    }
+  },
+  "habits": [],
+  "todos": [],
+  "logs": {
+    "2026-12-30": {
+      "habit_sample_counter": {
+        "value": 30,
+        "completed": true,
+        "skipped": false,
+        "updatedAt": "2026-12-30T07:43:09.164Z"
+      }
+    }
+  },
+  "skips": {}
+}
