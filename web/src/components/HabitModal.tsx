@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Bell, X } from 'lucide-react';
 import type { Habit, HabitType } from '../types/habit';
 import { WEEKDAY_LABELS_SUN_FIRST, subtractMinutesFromTime } from '../utils/date';
-import { PASTEL_PALETTE } from '../utils/habits';
+import { PASTEL_PALETTE, getHabitTargetTimes } from '../utils/habits';
 
 interface HabitModalProps {
   initialHabit?: Habit | null;
@@ -10,6 +10,7 @@ interface HabitModalProps {
   onSave: (habitData: {
     id?: string;
     name: string;
+    hint?: string;
     type: HabitType;
     color: string;
     target?: number;
@@ -18,6 +19,7 @@ interface HabitModalProps {
     schedule: {
       daysOfWeek: number[];
       targetTime: string;
+      targetTimes?: string[];
       durationMinutes: number;
       reminderEnabled: boolean;
     };
@@ -25,7 +27,9 @@ interface HabitModalProps {
 }
 
 export function HabitModal({ initialHabit, onClose, onSave }: HabitModalProps) {
+  const existingTimes = initialHabit ? getHabitTargetTimes(initialHabit) : [];
   const [name, setName] = useState(initialHabit?.name ?? '');
+  const [hint, setHint] = useState(initialHabit?.hint ?? '');
   const [type, setType] = useState<HabitType>(initialHabit?.type ?? 'boolean');
   const [color, setColor] = useState(initialHabit?.color ?? PASTEL_PALETTE[0].hex);
   const [target, setTarget] = useState(initialHabit?.target ?? 30);
@@ -34,7 +38,8 @@ export function HabitModal({ initialHabit, onClose, onSave }: HabitModalProps) {
   const [daysOfWeek, setDaysOfWeek] = useState<number[]>(
     initialHabit?.schedule.daysOfWeek ?? [0, 1, 2, 3, 4, 5, 6]
   );
-  const [targetTime, setTargetTime] = useState(initialHabit?.schedule.targetTime ?? '20:00');
+  const [targetTime, setTargetTime] = useState(existingTimes[0] ?? (initialHabit ? '' : '20:00'));
+  const [secondTime, setSecondTime] = useState(existingTimes[1] ?? '');
   const [durationMinutes, setDurationMinutes] = useState(
     initialHabit?.schedule.durationMinutes ?? 30
   );
@@ -54,9 +59,13 @@ export function HabitModal({ initialHabit, onClose, onSave }: HabitModalProps) {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
+    const allTimes = Array.from(
+      new Set([targetTime.trim(), secondTime.trim()].filter(Boolean))
+    );
     onSave({
       id: initialHabit?.id,
       name: name.trim(),
+      hint: hint.trim() || undefined,
       type,
       color,
       target: type === 'counter' ? Math.max(1, target) : undefined,
@@ -64,16 +73,20 @@ export function HabitModal({ initialHabit, onClose, onSave }: HabitModalProps) {
       unit: type === 'counter' ? unit.trim() || 'lần' : undefined,
       schedule: {
         daysOfWeek,
-        targetTime: targetTime.trim(),
+        targetTime: allTimes[0] ?? '',
+        targetTimes: allTimes.length > 0 ? allTimes : undefined,
         durationMinutes: Math.max(10, durationMinutes),
-        reminderEnabled: Boolean(reminderEnabled && targetTime.trim()),
+        reminderEnabled: Boolean(reminderEnabled && allTimes.length > 0),
       },
     });
     onClose();
   };
 
-  const remindPreview =
-    reminderEnabled && targetTime ? subtractMinutesFromTime(targetTime, 60) : null;
+  const activeTimes = Array.from(new Set([targetTime.trim(), secondTime.trim()].filter(Boolean)));
+  const remindPreviews =
+    reminderEnabled && activeTimes.length > 0
+      ? activeTimes.map((t) => subtractMinutesFromTime(t, 60)).filter(Boolean)
+      : [];
 
   return (
     <div
@@ -237,22 +250,48 @@ export function HabitModal({ initialHabit, onClose, onSave }: HabitModalProps) {
             </div>
           </div>
 
+          {/* Short hint (optional) */}
+          <div>
+            <label htmlFor="habit-hint-input" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+              Mô tả / gợi ý ngắn (tùy chọn)
+            </label>
+            <input
+              id="habit-hint-input"
+              type="text"
+              value={hint}
+              onChange={(e) => setHint(e.target.value)}
+              placeholder="Ví dụ: Ngủ trước 01:00, dậy trước 09:00"
+              className="w-full px-3.5 py-2 rounded-2xl text-xs surface-muted border border-transparent focus:border-[#5FB49C] focus:outline-none"
+            />
+          </div>
+
           {/* Schedule & 1-hour Reminder */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-3 gap-2.5">
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                Giờ mục tiêu (Time-block)
+                Giờ mục tiêu 1
               </label>
               <input
                 type="time"
                 value={targetTime}
                 onChange={(e) => setTargetTime(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl text-sm surface-muted tabular-nums focus:outline-none"
+                className="w-full px-2.5 py-2 rounded-xl text-sm surface-muted tabular-nums focus:outline-none"
               />
             </div>
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                Thời lượng trên lịch (phút)
+                Giờ mục tiêu 2
+              </label>
+              <input
+                type="time"
+                value={secondTime}
+                onChange={(e) => setSecondTime(e.target.value)}
+                className="w-full px-2.5 py-2 rounded-xl text-sm surface-muted tabular-nums focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
+                Thời lượng (phút)
               </label>
               <input
                 type="number"
@@ -261,7 +300,7 @@ export function HabitModal({ initialHabit, onClose, onSave }: HabitModalProps) {
                 step={5}
                 value={durationMinutes}
                 onChange={(e) => setDurationMinutes(Number(e.target.value) || 30)}
-                className="w-full px-3 py-2 rounded-xl text-sm surface-muted tabular-nums focus:outline-none"
+                className="w-full px-2.5 py-2 rounded-xl text-sm surface-muted tabular-nums focus:outline-none"
               />
             </div>
           </div>
@@ -271,9 +310,9 @@ export function HabitModal({ initialHabit, onClose, onSave }: HabitModalProps) {
               <Bell className="w-4 h-4 text-[#E8A574]" />
               <span>
                 Tự động cảnh báo trước 1 tiếng
-                {remindPreview && (
+                {remindPreviews.length > 0 && (
                   <strong className="ml-1 text-[var(--text-primary)] tabular-nums">
-                    ({remindPreview})
+                    ({remindPreviews.join(', ')})
                   </strong>
                 )}
               </span>

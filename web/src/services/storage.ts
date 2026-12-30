@@ -1,14 +1,12 @@
 import type { HabitStore } from '../types/habit';
-import { toLocalDateStr } from '../utils/date';
 
 const LOCAL_STORAGE_KEY = 'nhipsong_habits_store_v1';
 const GITHUB_TOKEN_KEY = 'nhipsong_github_pat_local_only';
 
+const OLD_SAMPLE_IDS = new Set(['habit_sample_counter', 'habit_sample_quit']);
+
 export function createDefaultStore(): HabitStore {
-  const now = new Date();
-  const todayStr = toLocalDateStr(now);
-  const nowIso = now.toISOString();
-  const yesterdayIso = new Date(now.getTime() - 15 * 3600 * 1000).toISOString();
+  const nowIso = new Date().toISOString();
 
   return {
     version: 1,
@@ -27,8 +25,8 @@ export function createDefaultStore(): HabitStore {
       sync: {
         provider: 'local',
         github: {
-          owner: '',
-          repo: '',
+          owner: 'Hetcuu13',
+          repo: 'habit-tracker',
           branch: 'main',
           path: 'data/habits.json',
         },
@@ -36,16 +34,99 @@ export function createDefaultStore(): HabitStore {
     },
     habits: [
       {
-        id: 'habit_sample_counter',
-        name: 'Đọc sách (Mẫu)',
+        id: 'habit_drink_water',
+        name: 'Uống nước',
+        type: 'counter',
+        color: '#6BA7D6',
+        target: 8,
+        step: 1,
+        unit: 'cốc',
+        schedule: {
+          daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+          targetTime: '',
+          durationMinutes: 30,
+          reminderEnabled: false,
+        },
+        createdAt: nowIso,
+        archived: false,
+      },
+      {
+        id: 'habit_sleep_on_time',
+        name: 'Ngủ đúng giờ',
+        hint: 'Ngủ trước 01:00, dậy trước 09:00',
+        type: 'boolean',
+        color: '#5AA8B0',
+        schedule: {
+          daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+          targetTime: '01:00',
+          targetTimes: ['01:00'],
+          durationMinutes: 30,
+          reminderEnabled: true,
+        },
+        createdAt: nowIso,
+        archived: false,
+      },
+      {
+        id: 'habit_cook_meals',
+        name: 'Tự nấu cơm ở trọ',
+        hint: '2 bữa: 10:30 và 17:30',
+        type: 'counter',
+        color: '#E8A574',
+        target: 2,
+        step: 1,
+        unit: 'lần',
+        schedule: {
+          daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+          targetTime: '10:30',
+          targetTimes: ['10:30', '17:30'],
+          durationMinutes: 45,
+          reminderEnabled: true,
+        },
+        createdAt: nowIso,
+        archived: false,
+      },
+      {
+        id: 'habit_room_workout',
+        name: 'Vận động trong phòng trọ',
+        hint: 'Gợi ý: hít đất, gập bụng, squat, plank hoặc giãn cơ',
         type: 'counter',
         color: '#5FB49C',
-        target: 30,
+        target: 20,
         step: 5,
         unit: 'phút',
         schedule: {
           daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
-          targetTime: '21:00',
+          targetTime: '',
+          durationMinutes: 20,
+          reminderEnabled: false,
+        },
+        createdAt: nowIso,
+        archived: false,
+      },
+      {
+        id: 'habit_tidy_wash_dishes',
+        name: 'Dọn góc ngồi / Rửa chén ngay',
+        type: 'boolean',
+        color: '#88B378',
+        schedule: {
+          daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+          targetTime: '',
+          durationMinutes: 20,
+          reminderEnabled: false,
+        },
+        createdAt: nowIso,
+        archived: false,
+      },
+      {
+        id: 'habit_hygiene_screen_off',
+        name: 'Vệ sinh cá nhân & tắt màn hình',
+        hint: 'Mục tiêu 00:30 (nhắc trước 1 tiếng lúc 23:30)',
+        type: 'boolean',
+        color: '#DFBE6F',
+        schedule: {
+          daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+          targetTime: '00:30',
+          targetTimes: ['00:30'],
           durationMinutes: 30,
           reminderEnabled: true,
         },
@@ -53,34 +134,71 @@ export function createDefaultStore(): HabitStore {
         archived: false,
       },
       {
-        id: 'habit_sample_quit',
-        name: 'Hạn chế lướt điện thoại khuya (Mẫu)',
+        id: 'habit_quit_late_night',
+        name: 'Bỏ thức quá 1h sáng',
         type: 'quit',
         color: '#E58B88',
-        startedAt: yesterdayIso,
+        startedAt: nowIso,
         resetHistory: [],
         schedule: {
           daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
-          targetTime: '22:30',
+          targetTime: '',
           durationMinutes: 30,
-          reminderEnabled: true,
+          reminderEnabled: false,
+        },
+        createdAt: nowIso,
+        archived: false,
+      },
+      {
+        id: 'habit_quit_mindless_scroll',
+        name: 'Hạn chế lướt MXH / điện thoại vô thức',
+        type: 'quit',
+        color: '#C98F7B',
+        startedAt: nowIso,
+        resetHistory: [],
+        schedule: {
+          daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+          targetTime: '',
+          durationMinutes: 30,
+          reminderEnabled: false,
+        },
+        createdAt: nowIso,
+        archived: false,
+      },
+      {
+        id: 'habit_quit_junk_food',
+        name: 'Hạn chế đồ ăn nhanh / nước ngọt / trà sữa',
+        type: 'quit',
+        color: '#E8A574',
+        startedAt: nowIso,
+        resetHistory: [],
+        schedule: {
+          daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+          targetTime: '',
+          durationMinutes: 30,
+          reminderEnabled: false,
+        },
+        createdAt: nowIso,
+        archived: false,
+      },
+      {
+        id: 'habit_quit_gaming_overtime',
+        name: 'Kiểm soát giờ chơi game',
+        type: 'quit',
+        color: '#6BA7D6',
+        startedAt: nowIso,
+        resetHistory: [],
+        schedule: {
+          daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
+          targetTime: '',
+          durationMinutes: 30,
+          reminderEnabled: false,
         },
         createdAt: nowIso,
         archived: false,
       },
     ],
-    todos: [
-      {
-        id: 'todo_sample_1',
-        title: 'Thêm danh sách thói quen thực tế của bạn (Mẫu)',
-        date: todayStr,
-        time: '10:00',
-        durationMinutes: 30,
-        reminderEnabled: true,
-        completed: false,
-        createdAt: nowIso,
-      },
-    ],
+    todos: [],
     logs: {},
     skips: {},
   };
@@ -108,8 +226,8 @@ export function normalizeStore(raw: unknown): HabitStore {
       sync: {
         provider: obj.settings?.sync?.provider ?? 'local',
         github: {
-          owner: obj.settings?.sync?.github?.owner ?? '',
-          repo: obj.settings?.sync?.github?.repo ?? '',
+          owner: obj.settings?.sync?.github?.owner ?? base.settings.sync.github.owner,
+          repo: obj.settings?.sync?.github?.repo ?? base.settings.sync.github.repo,
           branch: obj.settings?.sync?.github?.branch ?? 'main',
           path: obj.settings?.sync?.github?.path ?? 'data/habits.json',
         },
@@ -126,7 +244,18 @@ export function loadFromLocalStorage(): HabitStore | null {
   try {
     const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
     if (!raw) return null;
-    return normalizeStore(JSON.parse(raw));
+    const store = normalizeStore(JSON.parse(raw));
+    // Auto-upgrade if cached localStorage only contains the old sample placeholders with no logs
+    const isOnlyOldSamples =
+      store.habits.length > 0 &&
+      store.habits.every((h) => OLD_SAMPLE_IDS.has(h.id)) &&
+      Object.keys(store.logs).length === 0;
+    if (isOnlyOldSamples) {
+      const fresh = createDefaultStore();
+      saveToLocalStorage(fresh);
+      return fresh;
+    }
+    return store;
   } catch {
     return null;
   }

@@ -39,6 +39,7 @@ export interface AppSettings {
 export interface HabitSchedule {
   daysOfWeek: number[]; // 0=CN, 1=T2 ... 6=T7
   targetTime: string;   // "HH:mm" or ""
+  targetTimes?: string[]; // Optional multiple times e.g. ["10:30", "17:30"]
   durationMinutes: number;
   reminderEnabled: boolean;
 }
@@ -53,6 +54,7 @@ export interface QuitResetRecord {
 export interface Habit {
   id: string;
   name: string;
+  hint?: string;
   type: HabitType;
   color: string;
   target?: number;

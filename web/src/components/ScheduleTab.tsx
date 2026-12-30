@@ -11,7 +11,7 @@ import {
   timeToMinutes,
   toLocalDateStr,
 } from '../utils/date';
-import { hexToRgba, isHabitScheduledOnDate } from '../utils/habits';
+import { getHabitTargetTimes, hexToRgba, isHabitScheduledOnDate } from '../utils/habits';
 
 interface ScheduleTabProps {
   store: HabitStore;
@@ -63,25 +63,27 @@ export function ScheduleTab({
       const blocks: TimelineBlock[] = [];
 
       for (const habit of activeHabits) {
-        if (!habit.schedule.targetTime) continue;
         if (!isHabitScheduledOnDate(habit, dateStr)) continue;
-        const startMins = timeToMinutes(habit.schedule.targetTime);
-        if (startMins === null) continue;
+        const times = getHabitTargetTimes(habit);
+        for (const tStr of times) {
+          const startMins = timeToMinutes(tStr);
+          if (startMins === null) continue;
 
-        blocks.push({
-          id: `habit-${habit.id}-${dateStr}`,
-          kind: 'habit',
-          title: habit.name,
-          color: habit.color,
-          startMinutes: startMins,
-          durationMinutes: Math.max(25, habit.schedule.durationMinutes || 30),
-          targetTime: habit.schedule.targetTime,
-          remindTime: habit.schedule.reminderEnabled
-            ? subtractMinutesFromTime(habit.schedule.targetTime, leadMinutes)
-            : null,
-          reminderEnabled: habit.schedule.reminderEnabled,
-          habit,
-        });
+          blocks.push({
+            id: `habit-${habit.id}-${dateStr}-${tStr}`,
+            kind: 'habit',
+            title: habit.name,
+            color: habit.color,
+            startMinutes: startMins,
+            durationMinutes: Math.max(25, habit.schedule.durationMinutes || 30),
+            targetTime: tStr,
+            remindTime: habit.schedule.reminderEnabled
+              ? subtractMinutesFromTime(tStr, leadMinutes)
+              : null,
+            reminderEnabled: habit.schedule.reminderEnabled,
+            habit,
+          });
+        }
       }
 
       for (const todo of store.todos) {
@@ -112,7 +114,7 @@ export function ScheduleTab({
   }, [store.habits, store.todos, weekDates, leadMinutes]);
 
   const unscheduledCount = useMemo(
-    () => store.habits.filter((h) => !h.archived && !h.schedule.targetTime).length,
+    () => store.habits.filter((h) => !h.archived && getHabitTargetTimes(h).length === 0).length,
     [store.habits]
   );
 
@@ -274,8 +276,7 @@ export function ScheduleTab({
                       {showEarlyReminders &&
                         blocks.map((block) => {
                           if (!block.reminderEnabled || !block.remindTime) return null;
-                          const remindMins = block.startMinutes - leadMinutes;
-                          if (remindMins < 0) return null;
+                          const remindMins = ((block.startMinutes - leadMinutes) % 1440 + 1440) % 1440;
                           const topPx = (remindMins / 60) * HOUR_HEIGHT;
 
                           return (

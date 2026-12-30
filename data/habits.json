@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T07:43:14.317Z",
+  "updatedAt": "2026-12-30T12:15:00.000Z",
   "settings": {
     "theme": {
       "mode": "auto",
@@ -15,24 +15,180 @@
     "sync": {
       "provider": "local",
       "github": {
-        "owner": "",
-        "repo": "",
+        "owner": "Hetcuu13",
+        "repo": "habit-tracker",
         "branch": "main",
         "path": "data/habits.json"
       }
     }
   },
-  "habits": [],
-  "todos": [],
-  "logs": {
-    "2026-12-30": {
-      "habit_sample_counter": {
-        "value": 30,
-        "completed": true,
-        "skipped": false,
-        "updatedAt": "2026-12-30T07:43:09.164Z"
-      }
+  "habits": [
+    {
+      "id": "habit_drink_water",
+      "name": "Uống nước",
+      "type": "counter",
+      "color": "#6BA7D6",
+      "target": 8,
+      "step": 1,
+      "unit": "cốc",
+      "schedule": {
+        "daysOfWeek": [0, 1, 2, 3, 4, 5, 6],
+        "targetTime": "",
+        "durationMinutes": 30,
+        "reminderEnabled": false
+      },
+      "createdAt": "2026-12-30T12:15:00.000Z",
+      "archived": false
+    },
+    {
+      "id": "habit_sleep_on_time",
+      "name": "Ngủ đúng giờ",
+      "hint": "Ngủ trước 01:00, dậy trước 09:00",
+      "type": "boolean",
+      "color": "#5AA8B0",
+      "schedule": {
+        "daysOfWeek": [0, 1, 2, 3, 4, 5, 6],
+        "targetTime": "01:00",
+        "targetTimes": ["01:00"],
+        "durationMinutes": 30,
+        "reminderEnabled": true
+      },
+      "createdAt": "2026-12-30T12:15:00.000Z",
+      "archived": false
+    },
+    {
+      "id": "habit_cook_meals",
+      "name": "Tự nấu cơm ở trọ",
+      "hint": "2 bữa: 10:30 và 17:30",
+      "type": "counter",
+      "color": "#E8A574",
+      "target": 2,
+      "step": 1,
+      "unit": "lần",
+      "schedule": {
+        "daysOfWeek": [0, 1, 2, 3, 4, 5, 6],
+        "targetTime": "10:30",
+        "targetTimes": ["10:30", "17:30"],
+        "durationMinutes": 45,
+        "reminderEnabled": true
+      },
+      "createdAt": "2026-12-30T12:15:00.000Z",
+      "archived": false
+    },
+    {
+      "id": "habit_room_workout",
+      "name": "Vận động trong phòng trọ",
+      "hint": "Gợi ý: hít đất, gập bụng, squat, plank hoặc giãn cơ",
+      "type": "counter",
+      "color": "#5FB49C",
+      "target": 20,
+      "step": 5,
+      "unit": "phút",
+      "schedule": {
+        "daysOfWeek": [0, 1, 2, 3, 4, 5, 6],
+        "targetTime": "",
+        "durationMinutes": 20,
+        "reminderEnabled": false
+      },
+      "createdAt": "2026-12-30T12:15:00.000Z",
+      "archived": false
+    },
+    {
+      "id": "habit_tidy_wash_dishes",
+      "name": "Dọn góc ngồi / Rửa chén ngay",
+      "type": "boolean",
+      "color": "#88B378",
+      "schedule": {
+        "daysOfWeek": [0, 1, 2, 3, 4, 5, 6],
+        "targetTime": "",
+        "durationMinutes": 20,
+        "reminderEnabled": false
+      },
+      "createdAt": "2026-12-30T12:15:00.000Z",
+      "archived": false
+    },
+    {
+      "id": "habit_hygiene_screen_off",
+      "name": "Vệ sinh cá nhân & tắt màn hình",
+      "hint": "Mục tiêu 00:30 (nhắc trước 1 tiếng lúc 23:30)",
+      "type": "boolean",
+      "color": "#DFBE6F",
+      "schedule": {
+        "daysOfWeek": [0, 1, 2, 3, 4, 5, 6],
+        "targetTime": "00:30",
+        "targetTimes": ["00:30"],
+        "durationMinutes": 30,
+        "reminderEnabled": true
+      },
+      "createdAt": "2026-12-30T12:15:00.000Z",
+      "archived": false
+    },
+    {
+      "id": "habit_quit_late_night",
+      "name": "Bỏ thức quá 1h sáng",
+      "type": "quit",
+      "color": "#E58B88",
+      "startedAt": "2026-12-30T12:15:00.000Z",
+      "resetHistory": [],
+      "schedule": {
+        "daysOfWeek": [0, 1, 2, 3, 4, 5, 6],
+        "targetTime": "",
+        "durationMinutes": 30,
+        "reminderEnabled": false
+      },
+      "createdAt": "2026-12-30T12:15:00.000Z",
+      "archived": false
+    },
+    {
+      "id": "habit_quit_mindless_scroll",
+      "name": "Hạn chế lướt MXH / điện thoại vô thức",
+      "type": "quit",
+      "color": "#C98F7B",
+      "startedAt": "2026-12-30T12:15:00.000Z",
+      "resetHistory": [],
+      "schedule": {
+        "daysOfWeek": [0, 1, 2, 3, 4, 5, 6],
+        "targetTime": "",
+        "durationMinutes": 30,
+        "reminderEnabled": false
+      },
+      "createdAt": "2026-12-30T12:15:00.000Z",
+      "archived": false
+    },
+    {
+      "id": "habit_quit_junk_food",
+      "name": "Hạn chế đồ ăn nhanh / nước ngọt / trà sữa",
+      "type": "quit",
+      "color": "#E8A574",
+      "startedAt": "2026-12-30T12:15:00.000Z",
+      "resetHistory": [],
+      "schedule": {
+        "daysOfWeek": [0, 1, 2, 3, 4, 5, 6],
+        "targetTime": "",
+        "durationMinutes": 30,
+        "reminderEnabled": false
+      },
+      "createdAt": "2026-12-30T12:15:00.000Z",
+      "archived": false
+    },
+    {
+      "id": "habit_quit_gaming_overtime",
+      "name": "Kiểm soát giờ chơi game",
+      "type": "quit",
+      "color": "#6BA7D6",
+      "startedAt": "2026-12-30T12:15:00.000Z",
+      "resetHistory": [],
+      "schedule": {
+        "daysOfWeek": [0, 1, 2, 3, 4, 5, 6],
+        "targetTime": "",
+        "durationMinutes": 30,
+        "reminderEnabled": false
+      },
+      "createdAt": "2026-12-30T12:15:00.000Z",
+      "archived": false
     }
-  },
+  ],
+  "todos": [],
+  "logs": {},
   "skips": {}
 }

@@ -23,6 +23,16 @@ export function hexToRgba(hex: string, alpha: number): string {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
+export function getHabitTargetTimes(habit: Habit): string[] {
+  const list =
+    habit.schedule?.targetTimes && habit.schedule.targetTimes.length > 0
+      ? habit.schedule.targetTimes
+      : habit.schedule?.targetTime
+        ? [habit.schedule.targetTime]
+        : [];
+  return Array.from(new Set(list.map((t) => t.trim()).filter(Boolean)));
+}
+
 export function isHabitScheduledOnDate(habit: Habit, dateStr: string): boolean {
   const days = habit.schedule?.daysOfWeek;
   if (!days || days.length === 0) return true;

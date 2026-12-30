@@ -30,6 +30,7 @@ import {
 import {
   calculateHabitStreak,
   getHabitProgressRatio,
+  getHabitTargetTimes,
   getWeeklySkipQuota,
   hexToRgba,
   isHabitCompletedOnDate,
@@ -426,10 +427,7 @@ export function TodayTab({
               const skipped = Boolean(log?.skipped);
               const streak = calculateHabitStreak(habit, store.logs, selectedDate);
               const ratio = getHabitProgressRatio(habit, store.logs, selectedDate);
-              const remindAt =
-                habit.schedule.reminderEnabled && habit.schedule.targetTime
-                  ? subtractMinutesFromTime(habit.schedule.targetTime, leadMinutes)
-                  : null;
+              const targetTimes = getHabitTargetTimes(habit);
 
               const typeBadge =
                 habit.type === 'boolean'
@@ -495,6 +493,12 @@ export function TodayTab({
                           )}
                         </div>
 
+                        {habit.hint && (
+                          <p className="text-xs text-[var(--text-secondary)] mt-0.5 leading-snug">
+                            {habit.hint}
+                          </p>
+                        )}
+
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-[var(--text-secondary)]">
                           <span className="inline-flex items-center gap-1 font-medium text-[var(--text-primary)] tabular-nums">
                             <Flame
@@ -504,13 +508,23 @@ export function TodayTab({
                             {streak} ngày liên tiếp
                           </span>
 
-                          {habit.schedule.targetTime && (
-                            <span className="inline-flex items-center gap-1 tabular-nums">
-                              <Bell className="w-3.5 h-3.5 opacity-75" />
-                              {habit.schedule.targetTime}
-                              {remindAt && (
-                                <span className="opacity-75">(nhắc {remindAt})</span>
-                              )}
+                          {targetTimes.length > 0 && (
+                            <span className="inline-flex flex-wrap items-center gap-1.5 tabular-nums">
+                              <Bell className="w-3.5 h-3.5 opacity-75 shrink-0" />
+                              {targetTimes.map((tStr, idx) => {
+                                const remindAt = habit.schedule.reminderEnabled
+                                  ? subtractMinutesFromTime(tStr, leadMinutes)
+                                  : null;
+                                return (
+                                  <span key={tStr}>
+                                    {idx > 0 && ' · '}
+                                    {tStr}
+                                    {remindAt && (
+                                      <span className="opacity-75"> (nhắc {remindAt})</span>
+                                    )}
+                                  </span>
+                                );
+                              })}
                             </span>
                           )}
                         </div>

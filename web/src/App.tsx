@@ -143,6 +143,7 @@ export function App() {
   const handleSaveHabit = (data: {
     id?: string;
     name: string;
+    hint?: string;
     type: HabitType;
     color: string;
     target?: number;
@@ -159,6 +160,7 @@ export function App() {
             ? {
                 ...h,
                 name: data.name,
+                hint: data.hint,
                 type: data.type,
                 color: data.color,
                 target: data.type === 'counter' ? data.target : undefined,
@@ -176,6 +178,7 @@ export function App() {
       const newHabit: Habit = {
         id: generateId('habit'),
         name: data.name,
+        hint: data.hint,
         type: data.type,
         color: data.color,
         target: data.type === 'counter' ? data.target ?? 1 : undefined,

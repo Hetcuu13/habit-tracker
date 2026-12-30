@@ -1,7 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { HabitStore } from '../types/habit';
 import { subtractMinutesFromTime, timeToMinutes, toLocalDateStr } from '../utils/date';
-import { isHabitCompletedOnDate, isHabitScheduledOnDate } from '../utils/habits';
+import { getHabitTargetTimes, isHabitCompletedOnDate, isHabitScheduledOnDate } from '../utils/habits';
+
+function isWithinReminderWindow(nowMins: number, targetMins: number, leadMinutes: number): boolean {
+  const remindMins = targetMins - leadMinutes;
+  if (remindMins >= 0) {
+    return nowMins >= remindMins && nowMins < targetMins;
+  }
+  // Cross-midnight window (e.g., target 00:30 -> remind 23:30..00:29)
+  const wrappedRemind = (remindMins + 1440) % 1440;
+  return nowMins >= wrappedRemind || nowMins < targetMins;
+}
 
 const NOTIFIED_KEY_PREFIX = 'nhipsong_notified_';
 
@@ -79,25 +89,27 @@ export function useReminders(
       const notified = loadNotifiedSet(todayStr);
       let changed = false;
 
-      // Check habits
+      // Check habits (supporting multiple targetTimes & midnight wrap-around)
       for (const habit of store.habits) {
-        if (habit.archived || !habit.schedule.reminderEnabled || !habit.schedule.targetTime) continue;
+        if (habit.archived || !habit.schedule.reminderEnabled) continue;
         if (!isHabitScheduledOnDate(habit, todayStr)) continue;
         if (habit.type !== 'quit' && isHabitCompletedOnDate(habit, store.logs, todayStr)) continue;
 
-        const targetMins = timeToMinutes(habit.schedule.targetTime);
-        if (targetMins === null) continue;
-        const remindMins = targetMins - leadMinutes;
-        const key = `habit:${habit.id}:${habit.schedule.targetTime}`;
+        const targetTimes = getHabitTargetTimes(habit);
+        for (const tStr of targetTimes) {
+          const targetMins = timeToMinutes(tStr);
+          if (targetMins === null) continue;
+          const key = `habit:${habit.id}:${tStr}`;
 
-        if (remindMins >= 0 && nowMins >= remindMins && nowMins < targetMins && !notified.has(key)) {
-          notified.add(key);
-          changed = true;
-          const remindTime = subtractMinutesFromTime(habit.schedule.targetTime, leadMinutes);
-          fireNotification(
-            `Sắp đến giờ: ${habit.name}`,
-            `Còn khoảng 1 tiếng nữa (${habit.schedule.targetTime}, nhắc lúc ${remindTime}).`
-          );
+          if (isWithinReminderWindow(nowMins, targetMins, leadMinutes) && !notified.has(key)) {
+            notified.add(key);
+            changed = true;
+            const remindTime = subtractMinutesFromTime(tStr, leadMinutes);
+            fireNotification(
+              `Sắp đến giờ: ${habit.name}`,
+              `Còn khoảng 1 tiếng nữa (${tStr}, nhắc lúc ${remindTime}).`
+            );
+          }
         }
       }
 
@@ -106,10 +118,9 @@ export function useReminders(
         if (todo.completed || todo.date !== todayStr || !todo.reminderEnabled || !todo.time) continue;
         const targetMins = timeToMinutes(todo.time);
         if (targetMins === null) continue;
-        const remindMins = targetMins - leadMinutes;
         const key = `todo:${todo.id}:${todo.time}`;
 
-        if (remindMins >= 0 && nowMins >= remindMins && nowMins < targetMins && !notified.has(key)) {
+        if (isWithinReminderWindow(nowMins, targetMins, leadMinutes) && !notified.has(key)) {
           notified.add(key);
           changed = true;
           fireNotification(
