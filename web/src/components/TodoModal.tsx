@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bell, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import type { TodoItem } from '../types/habit';
 import { subtractMinutesFromTime } from '../utils/date';
 
@@ -49,24 +49,27 @@ export function TodoModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-[2px] p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/35 p-0 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl surface-card p-5 sm:p-6 animate-soft-in"
+        role="dialog"
+        aria-modal="true"
+        aria-label={initialTodo ? 'Chỉnh sửa việc cần làm' : 'Thêm việc cần làm'}
+        className="w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl surface-panel p-5 sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold">
+        <div className="flex items-center justify-between pb-4 mb-4 border-b border-[var(--border-subtle)]">
+          <h2 className="text-base font-semibold leading-[1.35]">
             {initialTodo ? 'Chỉnh sửa việc cần làm' : 'Thêm việc cần làm'}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl surface-muted text-[var(--text-secondary)] cursor-pointer"
+            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
             aria-label="Đóng"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" strokeWidth={1.75} />
           </button>
         </div>
 
@@ -82,7 +85,7 @@ export function TodoModal({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Ví dụ: Gửi báo cáo tuần, Mua đồ..."
-              className="w-full px-3.5 py-2.5 rounded-2xl text-sm surface-muted border border-transparent focus:border-[#5FB49C] focus:outline-none"
+              className="w-full px-3 py-2 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] focus:border-[var(--accent)] focus:outline-none"
             />
           </div>
 
@@ -95,7 +98,7 @@ export function TodoModal({
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl text-sm surface-muted tabular-nums focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] focus:border-[var(--accent)] tabular-nums focus:outline-none"
               />
             </div>
             <div>
@@ -106,7 +109,7 @@ export function TodoModal({
                 type="time"
                 value={time}
                 onChange={(e) => setTime(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl text-sm surface-muted tabular-nums focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] focus:border-[var(--accent)] tabular-nums focus:outline-none"
               />
             </div>
           </div>
@@ -122,41 +125,38 @@ export function TodoModal({
               step={5}
               value={durationMinutes}
               onChange={(e) => setDurationMinutes(Number(e.target.value) || 30)}
-              className="w-full px-3 py-2 rounded-xl text-sm surface-muted tabular-nums focus:outline-none"
+              className="w-full px-3 py-2 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] focus:border-[var(--accent)] tabular-nums focus:outline-none"
             />
           </div>
 
-          <label className="flex items-center justify-between gap-3 p-3 rounded-2xl surface-muted/70 cursor-pointer">
-            <span className="flex items-center gap-2 text-xs">
-              <Bell className="w-4 h-4 text-[#E8A574]" />
-              <span>
-                Nhắc trước 1 tiếng
-                {remindPreview && (
-                  <strong className="ml-1 text-[var(--text-primary)] tabular-nums">
-                    ({remindPreview})
-                  </strong>
-                )}
-              </span>
+          <label className="flex items-center justify-between gap-3 py-2 cursor-pointer">
+            <span className="text-xs text-[var(--text-secondary)] leading-[1.45]">
+              Nhắc trước 1 tiếng
+              {remindPreview && (
+                <strong className="ml-1 font-medium text-[var(--text-primary)] tabular-nums">
+                  ({remindPreview})
+                </strong>
+              )}
             </span>
             <input
               type="checkbox"
               checked={reminderEnabled}
               onChange={(e) => setReminderEnabled(e.target.checked)}
-              className="w-4 h-4 accent-[#5FB49C]"
+              className="w-4 h-4 accent-[var(--accent)]"
             />
           </label>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border-subtle)]">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-2xl text-sm font-medium surface-muted text-[var(--text-secondary)] cursor-pointer"
+              className="px-4 py-2 rounded-lg text-xs font-medium border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
             >
               Hủy
             </button>
             <button
               type="submit"
-              className="px-5 py-2.5 rounded-2xl text-sm font-semibold bg-[#5FB49C] text-white hover:opacity-95 transition cursor-pointer"
+              className="px-4 py-2 rounded-lg text-xs font-medium bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors cursor-pointer"
             >
               {initialTodo ? 'Lưu thay đổi' : 'Thêm việc'}
             </button>

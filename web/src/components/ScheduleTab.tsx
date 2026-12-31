@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Bell, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import type { Habit, HabitStore, TodoItem } from '../types/habit';
 import {
   WEEKDAY_LABELS_SUN_FIRST,
@@ -11,7 +11,7 @@ import {
   timeToMinutes,
   toLocalDateStr,
 } from '../utils/date';
-import { getHabitTargetTimes, hexToRgba, isHabitScheduledOnDate } from '../utils/habits';
+import { getHabitTargetTimes, isHabitScheduledOnDate } from '../utils/habits';
 
 interface ScheduleTabProps {
   store: HabitStore;
@@ -26,7 +26,6 @@ interface TimelineBlock {
   id: string;
   kind: 'habit' | 'todo';
   title: string;
-  color: string;
   startMinutes: number;
   durationMinutes: number;
   targetTime: string;
@@ -36,7 +35,7 @@ interface TimelineBlock {
   todo?: TodoItem;
 }
 
-const HOUR_HEIGHT = 56; // px per hour (00:00 -> 23:00 = 24 * 56 = 1344px)
+const HOUR_HEIGHT = 76;
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 
 export function ScheduleTab({
@@ -73,7 +72,6 @@ export function ScheduleTab({
             id: `habit-${habit.id}-${dateStr}-${tStr}`,
             kind: 'habit',
             title: habit.name,
-            color: habit.color,
             startMinutes: startMins,
             durationMinutes: Math.max(25, habit.schedule.durationMinutes || 30),
             targetTime: tStr,
@@ -95,7 +93,6 @@ export function ScheduleTab({
           id: `todo-${todo.id}`,
           kind: 'todo',
           title: todo.title,
-          color: '#6BA7D6',
           startMinutes: startMins,
           durationMinutes: Math.max(25, todo.durationMinutes || 30),
           targetTime: todo.time,
@@ -119,14 +116,13 @@ export function ScheduleTab({
   );
 
   return (
-    <div className="space-y-4 animate-soft-in">
+    <div className="space-y-5">
       {/* Header & Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Lịch biểu tuần</h1>
-          <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-0.5">
-            Time-blocking 00:00 – 23:00 · Tuần {formatShortDate(weekDates[0])} –{' '}
-            {formatShortDate(weekDates[6])}
+          <h1 className="text-2xl font-semibold tracking-[-0.02em] leading-[1.3]">Lịch biểu tuần</h1>
+          <p className="text-[13px] text-[var(--text-secondary)] mt-0.5 tabular-nums leading-[1.45]">
+            00:00 – 23:00 · Tuần {formatShortDate(weekDates[0])} – {formatShortDate(weekDates[6])}
           </p>
         </div>
 
@@ -135,57 +131,56 @@ export function ScheduleTab({
             id="btn-toggle-early-reminders"
             type="button"
             onClick={() => setShowEarlyReminders((v) => !v)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-medium transition cursor-pointer ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
               showEarlyReminders
-                ? 'bg-[#E8A574]/20 text-[#C97B42] dark:text-[#F0B486]'
-                : 'surface-card text-[var(--text-secondary)]'
+                ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
-            <Bell className="w-3.5 h-3.5" />
-            <span>Nhắc trước 1h</span>
+            Nhắc trước 1h: {showEarlyReminders ? 'Bật' : 'Ẩn'}
           </button>
 
           <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => onSelectDate(shiftDate(selectedDate, -7))}
-              className="p-2 rounded-xl surface-card text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+              className="p-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
               aria-label="Tuần trước"
             >
-              <ChevronLeft className="w-4 h-4" />
+              <ChevronLeft className="w-4 h-4" strokeWidth={1.75} />
             </button>
             <button
               type="button"
               onClick={() => onSelectDate(todayStr)}
-              className="px-3 py-1.5 rounded-xl surface-card text-xs font-medium hover:opacity-85 cursor-pointer"
+              className="px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs font-medium hover:bg-[var(--bg-surface-muted)] cursor-pointer"
             >
               Tuần này
             </button>
             <button
               type="button"
               onClick={() => onSelectDate(shiftDate(selectedDate, 7))}
-              className="p-2 rounded-xl surface-card text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+              className="p-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
               aria-label="Tuần sau"
             >
-              <ChevronRight className="w-4 h-4" />
+              <ChevronRight className="w-4 h-4" strokeWidth={1.75} />
             </button>
           </div>
         </div>
       </div>
 
       {unscheduledCount > 0 && (
-        <div className="text-xs text-[var(--text-secondary)] px-1">
-          Gợi ý: Có {unscheduledCount} thói quen chưa đặt giờ mục tiêu. Hãy chỉnh sửa thói quen và chọn giờ để hiển thị trên lịch.
-        </div>
+        <p className="text-xs text-[var(--text-secondary)] leading-[1.5]">
+          Có {unscheduledCount} thói quen chưa đặt giờ mục tiêu. Chỉnh sửa thói quen và thêm giờ nếu muốn hiển thị trên lịch.
+        </p>
       )}
 
-      {/* Weekly Grid (horizontally scrollable on small phones) */}
-      <div className="surface-card rounded-3xl overflow-hidden">
+      {/* Weekly Grid */}
+      <div className="surface-panel rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
-          <div className="min-w-[700px]">
+          <div className="min-w-[680px]">
             {/* Sticky Day Header */}
-            <div className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))] border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] sticky top-0 z-20">
-              <div className="p-2 text-[10px] font-medium text-[var(--text-secondary)] flex items-end justify-center">
+            <div className="grid grid-cols-[54px_repeat(7,minmax(0,1fr))] border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] sticky top-0 z-20">
+              <div className="p-2 text-[11px] font-medium text-[var(--text-tertiary)] flex items-end justify-center">
                 Giờ
               </div>
               {weekDates.map((dStr, idx) => {
@@ -195,15 +190,15 @@ export function ScheduleTab({
                   <div
                     key={dStr}
                     className={`py-2.5 px-1 text-center border-l border-[var(--border-subtle)] ${
-                      isToday ? 'bg-[var(--accent-sage-soft)]' : ''
+                      isToday ? 'bg-[var(--accent-soft)]/70' : ''
                     }`}
                   >
-                    <div className="text-[11px] font-medium text-[var(--text-secondary)]">
+                    <div className="text-[11px] font-medium text-[var(--text-secondary)] leading-[1.3]">
                       {WEEKDAY_LABELS_SUN_FIRST[idx]}
                     </div>
                     <div
-                      className={`text-sm font-bold tabular-nums mt-0.5 ${
-                        isToday ? 'text-[#3C8D76] dark:text-[#7CD3B9]' : ''
+                      className={`text-sm font-semibold tabular-nums mt-0.5 leading-[1.3] ${
+                        isToday ? 'text-[var(--accent-text)]' : ''
                       }`}
                     >
                       {dayNum}
@@ -213,10 +208,10 @@ export function ScheduleTab({
               })}
             </div>
 
-            {/* Scrollable 00:00 - 23:00 Canvas */}
-            <div className="max-h-[65vh] overflow-y-auto relative">
+            {/* 00:00 - 23:00 Canvas */}
+            <div className="max-h-[66vh] overflow-y-auto relative">
               <div
-                className="grid grid-cols-[56px_repeat(7,minmax(0,1fr))] relative"
+                className="grid grid-cols-[54px_repeat(7,minmax(0,1fr))] relative"
                 style={{ height: `${24 * HOUR_HEIGHT}px` }}
               >
                 {/* Time gutter */}
@@ -224,8 +219,8 @@ export function ScheduleTab({
                   {HOURS.map((h) => (
                     <div
                       key={h}
-                      className="text-[11px] text-[var(--text-secondary)] tabular-nums text-right pr-2.5 -mt-2"
-                      style={{ position: 'absolute', top: `${h * HOUR_HEIGHT + 6}px`, right: 0 }}
+                      className="text-[11px] text-[var(--text-tertiary)] tabular-nums text-right pr-2.5"
+                      style={{ position: 'absolute', top: `${h * HOUR_HEIGHT + 4}px`, right: 0 }}
                     >
                       {pad2(h)}:00
                     </div>
@@ -241,21 +236,21 @@ export function ScheduleTab({
                     <div
                       key={dStr}
                       className={`relative border-l border-[var(--border-subtle)] ${
-                        isToday ? 'bg-[var(--accent-sage-soft)]/30' : ''
+                        isToday ? 'bg-[var(--accent-soft)]/25' : ''
                       }`}
                     >
-                      {/* Hour slot lines (click to add todo) */}
+                      {/* Clickable hour slots */}
                       {HOURS.map((h) => (
                         <button
                           key={h}
                           type="button"
                           onClick={() => onCreateTodoAtSlot(dStr, `${pad2(h)}:00`)}
                           title={`Thêm việc lúc ${pad2(h)}:00 ngày ${formatShortDate(dStr)}`}
-                          className="group absolute inset-x-0 border-t border-[var(--border-subtle)]/70 hover:bg-[var(--bg-surface-muted)]/60 transition text-left cursor-pointer"
+                          className="group absolute inset-x-0 border-t border-[var(--border-subtle)] hover:bg-[var(--bg-surface-muted)]/60 transition-colors text-left cursor-pointer"
                           style={{ top: `${h * HOUR_HEIGHT}px`, height: `${HOUR_HEIGHT}px` }}
                         >
-                          <span className="opacity-0 group-hover:opacity-60 inline-flex items-center gap-0.5 text-[10px] text-[var(--text-secondary)] px-1.5 py-0.5">
-                            <Plus className="w-2.5 h-2.5" />
+                          <span className="opacity-0 group-hover:opacity-75 inline-flex items-center gap-0.5 text-[10px] text-[var(--text-secondary)] px-1.5 py-0.5 tabular-nums">
+                            <Plus className="w-2.5 h-2.5" strokeWidth={1.75} />
                             {pad2(h)}:00
                           </span>
                         </button>
@@ -267,39 +262,36 @@ export function ScheduleTab({
                           className="absolute inset-x-0 z-10 pointer-events-none flex items-center"
                           style={{ top: `${(nowMinutes / 60) * HOUR_HEIGHT}px` }}
                         >
-                          <span className="w-2 h-2 rounded-full bg-[#E58B88] -ml-1" />
-                          <span className="h-[1.5px] flex-1 bg-[#E58B88]" />
+                          <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent)] -ml-[3px]" />
+                          <span className="h-px flex-1 bg-[var(--accent)]" />
                         </div>
                       )}
 
-                      {/* 1-hour early reminder chips */}
+                      {/* 1-hour early reminder markers (cross-midnight preserved) */}
                       {showEarlyReminders &&
                         blocks.map((block) => {
                           if (!block.reminderEnabled || !block.remindTime) return null;
-                          const remindMins = ((block.startMinutes - leadMinutes) % 1440 + 1440) % 1440;
+                          const remindMins = (((block.startMinutes - leadMinutes) % 1440) + 1440) % 1440;
                           const topPx = (remindMins / 60) * HOUR_HEIGHT;
 
                           return (
                             <div
                               key={`rem-${block.id}`}
-                              className="absolute inset-x-1 z-10 pointer-events-none rounded-lg px-1.5 py-0.5 text-[10px] font-medium truncate border border-dashed border-[#E8A574]/70 bg-[#E8A574]/12 text-[#B86E37] dark:text-[#F0B486]"
+                              className="absolute inset-x-1 z-10 pointer-events-none rounded-md px-1.5 py-0.5 text-[10px] leading-[1.35] truncate border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] tabular-nums"
                               style={{ top: `${topPx}px` }}
                               title={`Nhắc trước 1 tiếng (${block.remindTime}) cho ${block.title}`}
                             >
-                              <span className="inline-flex items-center gap-1 truncate">
-                                <Bell className="w-2.5 h-2.5 shrink-0" />
-                                <span className="truncate">
-                                  {block.remindTime} · {block.title}
-                                </span>
-                              </span>
+                              Nhắc {block.remindTime} · {block.title}
                             </div>
                           );
                         })}
 
-                      {/* Scheduled Habit & Todo Blocks */}
+                      {/* Scheduled Habit & Todo Blocks (no left color stripe, unified single accent) */}
                       {blocks.map((block) => {
-                        const topPx = (block.startMinutes / 60) * HOUR_HEIGHT;
-                        const heightPx = Math.max(36, (block.durationMinutes / 60) * HOUR_HEIGHT);
+                        const topPx = (block.startMinutes / 60) * HOUR_HEIGHT + 1;
+                        const heightPx = Math.max(24, (block.durationMinutes / 60) * HOUR_HEIGHT - 2);
+                        const isHabit = block.kind === 'habit';
+
                         return (
                           <button
                             key={block.id}
@@ -309,22 +301,21 @@ export function ScheduleTab({
                               if (block.habit) onEditHabitClick(block.habit);
                               else if (block.todo) onEditTodoClick(block.todo);
                             }}
-                            className="absolute inset-x-1 z-10 rounded-xl px-2 py-1 text-left overflow-hidden shadow-xs hover:brightness-95 transition cursor-pointer flex flex-col justify-center"
+                            className={`absolute inset-x-1 z-10 rounded-md px-2 py-1 text-left overflow-hidden transition-colors cursor-pointer flex flex-col justify-center border ${
+                              isHabit
+                                ? 'bg-[var(--accent-soft)] border-[var(--accent)]/30 text-[var(--accent-text)] hover:border-[var(--accent)]/60'
+                                : 'bg-[var(--bg-surface-muted)] border-[var(--border-strong)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
+                            }`}
                             style={{
                               top: `${topPx}px`,
                               height: `${heightPx}px`,
-                              backgroundColor: hexToRgba(block.color, 0.22),
-                              borderLeft: `3px solid ${block.color}`,
                             }}
                             title={`${block.title} (${block.targetTime}, ${block.durationMinutes} phút)`}
                           >
-                            <div
-                              className="text-[11px] font-semibold leading-tight truncate"
-                              style={{ color: block.color }}
-                            >
+                            <div className="text-[11px] font-semibold leading-[1.3] truncate">
                               {block.title}
                             </div>
-                            <div className="text-[10px] leading-tight text-[var(--text-secondary)] tabular-nums truncate mt-0.5">
+                            <div className="text-[10px] leading-[1.3] text-[var(--text-secondary)] tabular-nums truncate mt-0.5">
                               {block.targetTime} · {block.durationMinutes}p
                             </div>
                           </button>

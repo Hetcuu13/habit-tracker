@@ -1,6 +1,6 @@
 export type HabitType = 'boolean' | 'counter' | 'quit';
 
-export type ThemeMode = 'auto' | 'light' | 'dark';
+export type ThemeMode = 'auto' | 'system' | 'light' | 'dark';
 
 export type TabId = 'today' | 'reports' | 'schedule' | 'timer';
 

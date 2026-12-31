@@ -1,9 +1,9 @@
 import {
-  BarChart3,
-  CalendarDays,
-  CheckCircle2,
-  Clock,
+  BarChart2,
+  Calendar,
+  CheckSquare,
   Download,
+  Monitor,
   Moon,
   Settings,
   Sun,
@@ -24,10 +24,10 @@ interface NavigationProps {
   onInstallPwa: () => void;
 }
 
-const NAV_ITEMS: { id: TabId; label: string; icon: typeof CheckCircle2 }[] = [
-  { id: 'today', label: 'Hôm nay', icon: CheckCircle2 },
-  { id: 'reports', label: 'Báo cáo', icon: BarChart3 },
-  { id: 'schedule', label: 'Lịch', icon: CalendarDays },
+const NAV_ITEMS: { id: TabId; label: string; icon: typeof CheckSquare }[] = [
+  { id: 'today', label: 'Hôm nay', icon: CheckSquare },
+  { id: 'reports', label: 'Báo cáo', icon: BarChart2 },
+  { id: 'schedule', label: 'Lịch', icon: Calendar },
   { id: 'timer', label: 'Hẹn giờ', icon: Timer },
 ];
 
@@ -43,29 +43,37 @@ export function Navigation({
   onInstallPwa,
 }: NavigationProps) {
   const themeLabel =
-    themeMode === 'auto'
-      ? `Tự động (${resolvedTheme === 'dark' ? 'Tối' : 'Sáng'})`
-      : themeMode === 'dark'
-        ? 'Chế độ Tối'
-        : 'Chế độ Sáng';
+    themeMode === 'system'
+      ? `Hệ thống (${resolvedTheme === 'dark' ? 'Tối' : 'Sáng'})`
+      : themeMode === 'auto'
+        ? `Theo giờ (${resolvedTheme === 'dark' ? 'Tối' : 'Sáng'})`
+        : themeMode === 'dark'
+          ? 'Tối'
+          : 'Sáng';
 
-  const ThemeIcon = themeMode === 'auto' ? SunMoon : themeMode === 'dark' ? Moon : Sun;
+  const ThemeIcon =
+    themeMode === 'system'
+      ? Monitor
+      : themeMode === 'auto'
+        ? SunMoon
+        : themeMode === 'dark'
+          ? Moon
+          : Sun;
 
   return (
     <>
-      {/* Desktop compact sidebar */}
-      <aside className="hidden md:flex md:flex-col md:w-64 md:shrink-0 md:sticky md:top-0 md:h-dvh p-4 border-r border-[var(--border-subtle)] bg-[var(--bg-surface)]">
-        <div className="flex items-center gap-3 px-2 py-2 mb-6">
-          <div className="w-10 h-10 rounded-2xl bg-[#5FB49C] text-white flex items-center justify-center shadow-sm">
-            <CheckCircle2 className="w-5 h-5" strokeWidth={2.4} />
+      {/* Desktop sidebar */}
+      <aside className="hidden md:flex md:flex-col md:w-56 md:shrink-0 md:sticky md:top-0 md:h-dvh px-3.5 py-5 border-r border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+        <div className="px-2.5 pb-5 mb-4 border-b border-[var(--border-subtle)]">
+          <div className="font-semibold text-[15px] tracking-[-0.01em] leading-[1.3]">
+            Nhịp Sống
           </div>
-          <div>
-            <div className="font-semibold text-[16px] tracking-tight leading-tight">Nhịp Sống</div>
-            <div className="text-xs text-[var(--text-secondary)] mt-0.5">{syncBadgeLabel}</div>
+          <div className="text-[11px] text-[var(--text-secondary)] mt-1 leading-[1.4] truncate">
+            {syncBadgeLabel}
           </div>
         </div>
 
-        <nav className="flex flex-col gap-1.5 flex-1" aria-label="Điều hướng chính">
+        <nav className="flex flex-col gap-0.5 flex-1" aria-label="Điều hướng chính">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -75,29 +83,29 @@ export function Navigation({
                 id={`nav-desktop-${item.id}`}
                 type="button"
                 onClick={() => onSelectTab(item.id)}
-                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-medium transition-all cursor-pointer ${
+                className={`flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[var(--accent-sage-soft)] text-[#3C8D76] dark:text-[#7CD3B9]'
+                    ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
                     : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                <Icon className="w-[19px] h-[19px]" strokeWidth={active ? 2.3 : 1.9} />
-                <span>{item.label}</span>
+                <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
+                <span className="leading-[1.4]">{item.label}</span>
               </button>
             );
           })}
         </nav>
 
-        <div className="flex flex-col gap-2 pt-4 border-t border-[var(--border-subtle)]">
+        <div className="flex flex-col gap-0.5 pt-3 border-t border-[var(--border-subtle)]">
           {canInstallPwa && (
             <button
               id="btn-install-pwa-desktop"
               type="button"
               onClick={onInstallPwa}
-              className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-xs font-medium bg-[#5FB49C] text-white hover:opacity-95 transition cursor-pointer"
+              className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors cursor-pointer mb-1"
             >
-              <Download className="w-4 h-4" />
-              <span>Cài đặt ứng dụng (PWA)</span>
+              <Download className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+              <span>Cài đặt ứng dụng</span>
             </button>
           )}
 
@@ -105,24 +113,21 @@ export function Navigation({
             id="btn-theme-cycle-desktop"
             type="button"
             onClick={onCycleThemeMode}
-            className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-2xl text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] transition cursor-pointer"
-            title="Chuyển đổi nhanh: Tự động theo giờ / Sáng / Tối"
+            className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+            title="Chuyển nhanh: Sáng / Tối / Hệ thống / Theo giờ"
           >
-            <span className="flex items-center gap-2.5 truncate">
-              <ThemeIcon className="w-4 h-4 shrink-0" />
-              <span className="truncate">{themeLabel}</span>
-            </span>
-            {themeMode === 'auto' && <Clock className="w-3.5 h-3.5 opacity-60 shrink-0" />}
+            <ThemeIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+            <span className="truncate leading-[1.4]">Giao diện: {themeLabel}</span>
           </button>
 
           <button
             id="btn-open-settings-desktop"
             type="button"
             onClick={onOpenSettings}
-            className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] transition cursor-pointer"
+            className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
           >
-            <Settings className="w-4 h-4" />
-            <span>Cài đặt & Đồng bộ JSON</span>
+            <Settings className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+            <span className="leading-[1.4]">Cài đặt &amp; đồng bộ</span>
           </button>
         </div>
       </aside>
@@ -130,9 +135,9 @@ export function Navigation({
       {/* Mobile bottom navigation */}
       <nav
         aria-label="Điều hướng di động"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] pb-[env(safe-area-inset-bottom)]"
       >
-        <div className="grid grid-cols-4 max-w-lg mx-auto px-2 py-1.5">
+        <div className="grid grid-cols-4 max-w-lg mx-auto px-1">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -142,20 +147,12 @@ export function Navigation({
                 id={`nav-mobile-${item.id}`}
                 type="button"
                 onClick={() => onSelectTab(item.id)}
-                className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-2xl transition cursor-pointer ${
-                  active
-                    ? 'text-[#3C8D76] dark:text-[#7CD3B9]'
-                    : 'text-[var(--text-secondary)]'
+                className={`flex flex-col items-center justify-center gap-1 py-2.5 transition-colors cursor-pointer ${
+                  active ? 'text-[var(--accent-text)]' : 'text-[var(--text-secondary)]'
                 }`}
               >
-                <div
-                  className={`px-3 py-1 rounded-full transition ${
-                    active ? 'bg-[var(--accent-sage-soft)]' : ''
-                  }`}
-                >
-                  <Icon className="w-5 h-5" strokeWidth={active ? 2.3 : 1.8} />
-                </div>
-                <span className="text-[11px] font-medium leading-none">{item.label}</span>
+                <Icon className="w-[19px] h-[19px]" strokeWidth={active ? 2 : 1.75} />
+                <span className="text-[11px] font-medium leading-[1.3]">{item.label}</span>
               </button>
             );
           })}

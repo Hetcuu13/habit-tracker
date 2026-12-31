@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CheckCircle2, Moon, RefreshCw, Settings, Sun, SunMoon } from 'lucide-react';
+import { Monitor, Moon, RefreshCw, Settings, Sun, SunMoon } from 'lucide-react';
 import type { AppSettings, Habit, HabitStore, HabitType, TabId, ThemeMode, TodoItem } from './types/habit';
 import { getMondayOfWeek, toLocalDateStr } from './utils/date';
 import { getWeeklySkipQuota } from './utils/habits';
@@ -445,7 +445,7 @@ export function App() {
   };
 
   const handleCycleThemeMode = () => {
-    const order: ThemeMode[] = ['auto', 'light', 'dark'];
+    const order: ThemeMode[] = ['light', 'dark', 'system', 'auto'];
     const currentIdx = order.indexOf(store.settings.theme.mode);
     const nextMode = order[(currentIdx + 1) % order.length];
     handleUpdateSettings((prev) => ({
@@ -453,11 +453,13 @@ export function App() {
       theme: { ...prev.theme, mode: nextMode },
     }));
     showToast(
-      nextMode === 'auto'
-        ? `Tự động theo giờ (${store.settings.theme.lightStart} – ${store.settings.theme.darkStart})`
-        : nextMode === 'light'
-          ? 'Đã chuyển sang Chế độ Sáng'
-          : 'Đã chuyển sang Chế độ Tối'
+      nextMode === 'system'
+        ? 'Giao diện: Theo hệ thống'
+        : nextMode === 'auto'
+          ? `Giao diện: Tự động theo giờ (${store.settings.theme.lightStart} – ${store.settings.theme.darkStart})`
+          : nextMode === 'light'
+            ? 'Giao diện: Sáng'
+            : 'Giao diện: Tối'
     );
   };
 
@@ -517,17 +519,19 @@ export function App() {
   };
 
   const syncBadgeLabel = linkedFileName
-    ? `Drive/File: ${linkedFileName}`
+    ? `Tệp: ${linkedFileName}`
     : localApiConnected
       ? 'Đồng bộ data/habits.json'
-      : 'Lưu offline (localStorage)';
+      : 'Lưu cục bộ (offline)';
 
   const ThemeIcon =
-    store.settings.theme.mode === 'auto'
-      ? SunMoon
-      : store.settings.theme.mode === 'dark'
-        ? Moon
-        : Sun;
+    store.settings.theme.mode === 'system'
+      ? Monitor
+      : store.settings.theme.mode === 'auto'
+        ? SunMoon
+        : store.settings.theme.mode === 'dark'
+          ? Moon
+          : Sun;
 
   return (
     <div className="min-h-dvh flex flex-col md:flex-row bg-[var(--bg-canvas)] text-[var(--text-primary)]">
@@ -544,51 +548,50 @@ export function App() {
       />
 
       {/* Mobile Top Header */}
-      <header className="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-[var(--bg-canvas)]/90 backdrop-blur-md border-b border-[var(--border-subtle)]">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-[#5FB49C] text-white flex items-center justify-center">
-            <CheckCircle2 className="w-4 h-4" strokeWidth={2.5} />
+      <header className="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)]">
+        <div className="min-w-0">
+          <div className="font-semibold text-[15px] tracking-[-0.01em] leading-[1.3]">
+            Nhịp Sống
           </div>
-          <div>
-            <div className="font-semibold text-sm leading-tight">Nhịp Sống</div>
-            <div className="text-[10px] text-[var(--text-secondary)]">{syncBadgeLabel}</div>
+          <div className="text-[11px] text-[var(--text-secondary)] leading-[1.35] truncate">
+            {syncBadgeLabel}
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1">
           {localApiConnected && (
             <button
               type="button"
               onClick={handleReloadLocalApi}
-              className="p-2 rounded-xl surface-card text-[var(--text-secondary)] cursor-pointer"
+              className="p-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
               aria-label="Tải lại từ habits.json"
             >
-              <RefreshCw className="w-4 h-4" />
+              <RefreshCw className="w-4 h-4" strokeWidth={1.75} />
             </button>
           )}
           <button
             id="btn-theme-cycle-mobile"
             type="button"
             onClick={handleCycleThemeMode}
-            className="p-2 rounded-xl surface-card text-[var(--text-secondary)] cursor-pointer"
-            aria-label="Đổi chế độ Sáng/Tối"
+            className="p-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
+            aria-label="Đổi chế độ giao diện"
           >
-            <ThemeIcon className="w-4 h-4" />
+            <ThemeIcon className="w-4 h-4" strokeWidth={1.75} />
           </button>
           <button
             id="btn-open-settings-mobile"
             type="button"
             onClick={() => setSettingsOpen(true)}
-            className="p-2 rounded-xl surface-card text-[var(--text-secondary)] cursor-pointer"
+            className="p-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
             aria-label="Cài đặt"
           >
-            <Settings className="w-4 h-4" />
+            <Settings className="w-4 h-4" strokeWidth={1.75} />
           </button>
         </div>
       </header>
 
       {/* Main Content Area */}
-      <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-7 pb-28 md:pb-10">
+      <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-8 pb-24 md:pb-12">
         {activeTab === 'today' && (
           <TodayTab
             store={store}
@@ -678,7 +681,7 @@ export function App() {
           onSendTestNotification={sendTestNotification}
           onExportJson={() => {
             downloadHabitsJson(store);
-            showToast('Đã xuất file habits.json!');
+            showToast('Đã xuất tệp habits.json.');
           }}
           onImportJson={handleImportJson}
           onLinkLocalFile={handleLinkLocalFile}
@@ -689,11 +692,11 @@ export function App() {
         />
       )}
 
-      {/* Subtle Toast Notification */}
+      {/* Flat Toast Notification */}
       {toastMessage && (
         <div
           role="status"
-          className="fixed bottom-20 md:bottom-6 right-4 left-4 md:left-auto z-50 md:max-w-sm px-4 py-3 rounded-2xl bg-[#1F2421] dark:bg-[#EDF1EE] text-white dark:text-[#141615] text-xs sm:text-sm font-medium shadow-lg animate-soft-in"
+          className="fixed bottom-20 md:bottom-6 right-4 left-4 md:left-auto z-50 md:max-w-sm px-4 py-2.5 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] text-xs font-medium border border-[var(--border-strong)]"
         >
           {toastMessage}
         </div>

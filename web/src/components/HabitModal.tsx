@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Bell, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import type { Habit, HabitType } from '../types/habit';
 import { WEEKDAY_LABELS_SUN_FIRST, subtractMinutesFromTime } from '../utils/date';
-import { PASTEL_PALETTE, getHabitTargetTimes } from '../utils/habits';
+import { getHabitTargetTimes } from '../utils/habits';
 
 interface HabitModalProps {
   initialHabit?: Habit | null;
@@ -31,7 +31,6 @@ export function HabitModal({ initialHabit, onClose, onSave }: HabitModalProps) {
   const [name, setName] = useState(initialHabit?.name ?? '');
   const [hint, setHint] = useState(initialHabit?.hint ?? '');
   const [type, setType] = useState<HabitType>(initialHabit?.type ?? 'boolean');
-  const [color, setColor] = useState(initialHabit?.color ?? PASTEL_PALETTE[0].hex);
   const [target, setTarget] = useState(initialHabit?.target ?? 30);
   const [step, setStep] = useState(initialHabit?.step ?? 5);
   const [unit, setUnit] = useState(initialHabit?.unit ?? 'phút');
@@ -67,7 +66,8 @@ export function HabitModal({ initialHabit, onClose, onSave }: HabitModalProps) {
       name: name.trim(),
       hint: hint.trim() || undefined,
       type,
-      color,
+      // Preserve existing stored color in habits.json or default to primary pine accent
+      color: initialHabit?.color ?? '#2F6F5E',
       target: type === 'counter' ? Math.max(1, target) : undefined,
       step: type === 'counter' ? Math.max(1, step) : undefined,
       unit: type === 'counter' ? unit.trim() || 'lần' : undefined,
@@ -90,31 +90,37 @@ export function HabitModal({ initialHabit, onClose, onSave }: HabitModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/40 backdrop-blur-[2px] p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/35 p-0 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl surface-card p-5 sm:p-6 max-h-[90dvh] overflow-y-auto animate-soft-in"
+        role="dialog"
+        aria-modal="true"
+        aria-label={initialHabit ? 'Chỉnh sửa thói quen' : 'Thêm thói quen mới'}
+        className="w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl surface-panel p-5 sm:p-6 max-h-[90dvh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold">
+        <div className="flex items-center justify-between pb-4 mb-4 border-b border-[var(--border-subtle)]">
+          <h2 className="text-base font-semibold leading-[1.35]">
             {initialHabit ? 'Chỉnh sửa thói quen' : 'Thêm thói quen mới'}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl surface-muted text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+            className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
             aria-label="Đóng"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" strokeWidth={1.75} />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Name */}
           <div>
-            <label htmlFor="habit-name-input" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
+            <label
+              htmlFor="habit-name-input"
+              className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5"
+            >
               Tên thói quen
             </label>
             <input
@@ -124,8 +130,8 @@ export function HabitModal({ initialHabit, onClose, onSave }: HabitModalProps) {
               autoFocus
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Ví dụ: Uống 2L nước, Đọc sách, Ngừng thức khuya..."
-              className="w-full px-3.5 py-2.5 rounded-2xl text-sm surface-muted border border-transparent focus:border-[#5FB49C] focus:outline-none"
+              placeholder="Ví dụ: Uống nước, Ngủ đúng giờ..."
+              className="w-full px-3 py-2 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] focus:border-[var(--accent)] focus:outline-none"
             />
           </div>
 
@@ -139,21 +145,23 @@ export function HabitModal({ initialHabit, onClose, onSave }: HabitModalProps) {
                 [
                   { id: 'boolean', label: 'Tích 1/1', desc: 'Hoàn thành ngày' },
                   { id: 'counter', label: 'Số lượng', desc: 'Đếm phút / lần' },
-                  { id: 'quit', label: 'Từ bỏ xấu', desc: 'Đếm thời gian thực' },
+                  { id: 'quit', label: 'Từ bỏ', desc: 'Đếm thời gian thực' },
                 ] as const
               ).map((opt) => (
                 <button
                   key={opt.id}
                   type="button"
                   onClick={() => setType(opt.id)}
-                  className={`p-2.5 rounded-2xl text-left border transition cursor-pointer ${
+                  className={`p-2.5 rounded-lg text-left border transition-colors cursor-pointer ${
                     type === opt.id
-                      ? 'border-[#5FB49C] bg-[var(--accent-sage-soft)]'
-                      : 'border-[var(--border-subtle)] surface-muted/60'
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-muted)]'
                   }`}
                 >
-                  <div className="text-xs font-semibold">{opt.label}</div>
-                  <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">{opt.desc}</div>
+                  <div className="text-xs font-semibold leading-[1.35]">{opt.label}</div>
+                  <div className="text-[11px] text-[var(--text-secondary)] mt-0.5 leading-[1.35]">
+                    {opt.desc}
+                  </div>
                 </button>
               ))}
             </div>
@@ -171,19 +179,19 @@ export function HabitModal({ initialHabit, onClose, onSave }: HabitModalProps) {
                   min={1}
                   value={target}
                   onChange={(e) => setTarget(Number(e.target.value) || 1)}
-                  className="w-full px-3 py-2 rounded-xl text-sm surface-muted tabular-nums focus:outline-none"
+                  className="w-full px-3 py-2 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] focus:border-[var(--accent)] tabular-nums focus:outline-none"
                 />
               </div>
               <div>
                 <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                  Bước cộng (+)
+                  Bước cộng
                 </label>
                 <input
                   type="number"
                   min={1}
                   value={step}
                   onChange={(e) => setStep(Number(e.target.value) || 1)}
-                  className="w-full px-3 py-2 rounded-xl text-sm surface-muted tabular-nums focus:outline-none"
+                  className="w-full px-3 py-2 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] focus:border-[var(--accent)] tabular-nums focus:outline-none"
                 />
               </div>
               <div>
@@ -194,35 +202,12 @@ export function HabitModal({ initialHabit, onClose, onSave }: HabitModalProps) {
                   type="text"
                   value={unit}
                   onChange={(e) => setUnit(e.target.value)}
-                  placeholder="phút, ly..."
-                  className="w-full px-3 py-2 rounded-xl text-sm surface-muted focus:outline-none"
+                  placeholder="cốc, phút..."
+                  className="w-full px-3 py-2 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] focus:border-[var(--accent)] focus:outline-none"
                 />
               </div>
             </div>
           )}
-
-          {/* Pastel Color Swatches */}
-          <div>
-            <span className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
-              Màu pastel đại diện
-            </span>
-            <div className="flex flex-wrap gap-2">
-              {PASTEL_PALETTE.map((swatch) => (
-                <button
-                  key={swatch.hex}
-                  type="button"
-                  title={swatch.name}
-                  onClick={() => setColor(swatch.hex)}
-                  className={`w-8 h-8 rounded-full transition-transform cursor-pointer ${
-                    color === swatch.hex
-                      ? 'scale-110 ring-2 ring-offset-2 ring-[var(--text-primary)] ring-offset-[var(--bg-surface)]'
-                      : 'hover:scale-105'
-                  }`}
-                  style={{ backgroundColor: swatch.hex }}
-                />
-              ))}
-            </div>
-          </div>
 
           {/* Days of Week */}
           <div>
@@ -237,10 +222,10 @@ export function HabitModal({ initialHabit, onClose, onSave }: HabitModalProps) {
                     key={label}
                     type="button"
                     onClick={() => toggleDay(idx)}
-                    className={`py-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                    className={`py-2 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
                       selected
-                        ? 'bg-[#5FB49C] text-white'
-                        : 'surface-muted text-[var(--text-secondary)]'
+                        ? 'border-[var(--accent)] bg-[var(--accent)] text-[var(--accent-fg)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-muted)]'
                     }`}
                   >
                     {label}
@@ -250,10 +235,13 @@ export function HabitModal({ initialHabit, onClose, onSave }: HabitModalProps) {
             </div>
           </div>
 
-          {/* Short hint (optional) */}
+          {/* Short hint */}
           <div>
-            <label htmlFor="habit-hint-input" className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
-              Mô tả / gợi ý ngắn (tùy chọn)
+            <label
+              htmlFor="habit-hint-input"
+              className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5"
+            >
+              Gợi ý ngắn (tùy chọn)
             </label>
             <input
               id="habit-hint-input"
@@ -261,7 +249,7 @@ export function HabitModal({ initialHabit, onClose, onSave }: HabitModalProps) {
               value={hint}
               onChange={(e) => setHint(e.target.value)}
               placeholder="Ví dụ: Ngủ trước 01:00, dậy trước 09:00"
-              className="w-full px-3.5 py-2 rounded-2xl text-xs surface-muted border border-transparent focus:border-[#5FB49C] focus:outline-none"
+              className="w-full px-3 py-2 rounded-lg text-xs bg-[var(--bg-surface)] border border-[var(--border-subtle)] focus:border-[var(--accent)] focus:outline-none"
             />
           </div>
 
@@ -275,7 +263,7 @@ export function HabitModal({ initialHabit, onClose, onSave }: HabitModalProps) {
                 type="time"
                 value={targetTime}
                 onChange={(e) => setTargetTime(e.target.value)}
-                className="w-full px-2.5 py-2 rounded-xl text-sm surface-muted tabular-nums focus:outline-none"
+                className="w-full px-2.5 py-2 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] focus:border-[var(--accent)] tabular-nums focus:outline-none"
               />
             </div>
             <div>
@@ -286,12 +274,12 @@ export function HabitModal({ initialHabit, onClose, onSave }: HabitModalProps) {
                 type="time"
                 value={secondTime}
                 onChange={(e) => setSecondTime(e.target.value)}
-                className="w-full px-2.5 py-2 rounded-xl text-sm surface-muted tabular-nums focus:outline-none"
+                className="w-full px-2.5 py-2 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] focus:border-[var(--accent)] tabular-nums focus:outline-none"
               />
             </div>
             <div>
               <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                Thời lượng (phút)
+                Thời lượng (p)
               </label>
               <input
                 type="number"
@@ -300,43 +288,40 @@ export function HabitModal({ initialHabit, onClose, onSave }: HabitModalProps) {
                 step={5}
                 value={durationMinutes}
                 onChange={(e) => setDurationMinutes(Number(e.target.value) || 30)}
-                className="w-full px-2.5 py-2 rounded-xl text-sm surface-muted tabular-nums focus:outline-none"
+                className="w-full px-2.5 py-2 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] focus:border-[var(--accent)] tabular-nums focus:outline-none"
               />
             </div>
           </div>
 
-          <label className="flex items-center justify-between gap-3 p-3 rounded-2xl surface-muted/70 cursor-pointer">
-            <span className="flex items-center gap-2 text-xs">
-              <Bell className="w-4 h-4 text-[#E8A574]" />
-              <span>
-                Tự động cảnh báo trước 1 tiếng
-                {remindPreviews.length > 0 && (
-                  <strong className="ml-1 text-[var(--text-primary)] tabular-nums">
-                    ({remindPreviews.join(', ')})
-                  </strong>
-                )}
-              </span>
+          <label className="flex items-center justify-between gap-3 py-2 cursor-pointer">
+            <span className="text-xs text-[var(--text-secondary)] leading-[1.45]">
+              Tự động cảnh báo trước 1 tiếng
+              {remindPreviews.length > 0 && (
+                <strong className="ml-1 font-medium text-[var(--text-primary)] tabular-nums">
+                  ({remindPreviews.join(', ')})
+                </strong>
+              )}
             </span>
             <input
               type="checkbox"
               checked={reminderEnabled}
               onChange={(e) => setReminderEnabled(e.target.checked)}
-              className="w-4 h-4 accent-[#5FB49C]"
+              className="w-4 h-4 accent-[var(--accent)]"
             />
           </label>
 
-          <div className="flex justify-end gap-2 pt-2">
+          <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border-subtle)]">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-2xl text-sm font-medium surface-muted text-[var(--text-secondary)] cursor-pointer"
+              className="px-4 py-2 rounded-lg text-xs font-medium border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
             >
               Hủy
             </button>
             <button
               id="btn-save-habit"
               type="submit"
-              className="px-5 py-2.5 rounded-2xl text-sm font-semibold bg-[#5FB49C] text-white hover:opacity-95 transition cursor-pointer"
+              className="px-4 py-2 rounded-lg text-xs font-medium bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors cursor-pointer"
             >
               {initialHabit ? 'Lưu thay đổi' : 'Tạo thói quen'}
             </button>
