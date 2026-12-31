@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
+import { motion } from 'motion/react';
 import type { TodoItem } from '../types/habit';
 import { subtractMinutesFromTime } from '../utils/date';
+import { EASE_BACKDROP, MODAL_PANEL_VARIANTS, SPRING_GENTLE } from '../utils/motion';
 
 interface TodoModalProps {
   initialTodo?: TodoItem | null;
@@ -48,14 +50,23 @@ export function TodoModal({
   };
 
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={EASE_BACKDROP}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/35 p-0 sm:p-4"
       onClick={onClose}
     >
-      <div
+      <motion.div
         role="dialog"
         aria-modal="true"
         aria-label={initialTodo ? 'Chỉnh sửa việc cần làm' : 'Thêm việc cần làm'}
+        variants={MODAL_PANEL_VARIANTS}
+        initial="initial"
+        animate="animate"
+        exit="exit"
+        transition={SPRING_GENTLE}
         className="w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl surface-panel p-5 sm:p-6"
         onClick={(e) => e.stopPropagation()}
       >
@@ -63,14 +74,15 @@ export function TodoModal({
           <h2 className="text-base font-semibold leading-[1.35]">
             {initialTodo ? 'Chỉnh sửa việc cần làm' : 'Thêm việc cần làm'}
           </h2>
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.9 }}
             onClick={onClose}
             className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
             aria-label="Đóng"
           >
             <X className="w-4 h-4" strokeWidth={1.75} />
-          </button>
+          </motion.button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -154,15 +166,16 @@ export function TodoModal({
             >
               Hủy
             </button>
-            <button
+            <motion.button
               type="submit"
+              whileTap={{ scale: 0.96 }}
               className="px-4 py-2 rounded-lg text-xs font-medium bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors cursor-pointer"
             >
               {initialTodo ? 'Lưu thay đổi' : 'Thêm việc'}
-            </button>
+            </motion.button>
           </div>
         </form>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }

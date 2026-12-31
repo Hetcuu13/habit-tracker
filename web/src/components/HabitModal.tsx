@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import type { Habit, HabitType } from '../types/habit';
 import { WEEKDAY_LABELS_SUN_FIRST, subtractMinutesFromTime } from '../utils/date';
 import { getHabitTargetTimes } from '../utils/habits';
+import { EASE_BACKDROP, EASE_QUIET, MODAL_PANEL_VARIANTS, SPRING_GENTLE } from '../utils/motion';
 
 interface HabitModalProps {
   initialHabit?: Habit | null;
@@ -66,7 +68,6 @@ export function HabitModal({ initialHabit, onClose, onSave }: HabitModalProps) {
       name: name.trim(),
       hint: hint.trim() || undefined,
       type,
-      // Preserve existing stored color in habits.json or default to primary pine accent
       color: initialHabit?.color ?? '#2F6F5E',
       target: type === 'counter' ? Math.max(1, target) : undefined,
       step: type === 'counter' ? Math.max(1, step) : undefined,
@@ -89,14 +90,23 @@ export function HabitModal({ initialHabit, onClose, onSave }: HabitModalProps) {
       : [];
 
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={EASE_BACKDROP}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/35 p-0 sm:p-4"
       onClick={onClose}
     >
-      <div
+      <motion.div
         role="dialog"
         aria-modal="true"
         aria-label={initialHabit ? 'Chỉnh sửa thói quen' : 'Thêm thói quen mới'}
+        variants={MODAL_PANEL_VARIANTS}
+        initial="initial"
+        animate="animate"
+        exit="exit"
+        transition={SPRING_GENTLE}
         className="w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl surface-panel p-5 sm:p-6 max-h-[90dvh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
@@ -104,14 +114,15 @@ export function HabitModal({ initialHabit, onClose, onSave }: HabitModalProps) {
           <h2 className="text-base font-semibold leading-[1.35]">
             {initialHabit ? 'Chỉnh sửa thói quen' : 'Thêm thói quen mới'}
           </h2>
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.9 }}
             onClick={onClose}
             className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
             aria-label="Đóng"
           >
             <X className="w-4 h-4" strokeWidth={1.75} />
-          </button>
+          </motion.button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -148,9 +159,10 @@ export function HabitModal({ initialHabit, onClose, onSave }: HabitModalProps) {
                   { id: 'quit', label: 'Từ bỏ', desc: 'Đếm thời gian thực' },
                 ] as const
               ).map((opt) => (
-                <button
+                <motion.button
                   key={opt.id}
                   type="button"
+                  whileTap={{ scale: 0.97 }}
                   onClick={() => setType(opt.id)}
                   className={`p-2.5 rounded-lg text-left border transition-colors cursor-pointer ${
                     type === opt.id
@@ -162,52 +174,63 @@ export function HabitModal({ initialHabit, onClose, onSave }: HabitModalProps) {
                   <div className="text-[11px] text-[var(--text-secondary)] mt-0.5 leading-[1.35]">
                     {opt.desc}
                   </div>
-                </button>
+                </motion.button>
               ))}
             </div>
           </div>
 
           {/* Counter fields */}
-          {type === 'counter' && (
-            <div className="grid grid-cols-3 gap-2.5">
-              <div>
-                <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                  Mục tiêu
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  value={target}
-                  onChange={(e) => setTarget(Number(e.target.value) || 1)}
-                  className="w-full px-3 py-2 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] focus:border-[var(--accent)] tabular-nums focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                  Bước cộng
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  value={step}
-                  onChange={(e) => setStep(Number(e.target.value) || 1)}
-                  className="w-full px-3 py-2 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] focus:border-[var(--accent)] tabular-nums focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
-                  Đơn vị
-                </label>
-                <input
-                  type="text"
-                  value={unit}
-                  onChange={(e) => setUnit(e.target.value)}
-                  placeholder="cốc, phút..."
-                  className="w-full px-3 py-2 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] focus:border-[var(--accent)] focus:outline-none"
-                />
-              </div>
-            </div>
-          )}
+          <AnimatePresence initial={false}>
+            {type === 'counter' && (
+              <motion.div
+                key="counter-fields"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={EASE_QUIET}
+                className="overflow-hidden"
+              >
+                <div className="grid grid-cols-3 gap-2.5 pt-0.5">
+                  <div>
+                    <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
+                      Mục tiêu
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={target}
+                      onChange={(e) => setTarget(Number(e.target.value) || 1)}
+                      className="w-full px-3 py-2 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] focus:border-[var(--accent)] tabular-nums focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
+                      Bước cộng
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={step}
+                      onChange={(e) => setStep(Number(e.target.value) || 1)}
+                      className="w-full px-3 py-2 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] focus:border-[var(--accent)] tabular-nums focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1">
+                      Đơn vị
+                    </label>
+                    <input
+                      type="text"
+                      value={unit}
+                      onChange={(e) => setUnit(e.target.value)}
+                      placeholder="cốc, phút..."
+                      className="w-full px-3 py-2 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] focus:border-[var(--accent)] focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* Days of Week */}
           <div>
@@ -218,9 +241,10 @@ export function HabitModal({ initialHabit, onClose, onSave }: HabitModalProps) {
               {WEEKDAY_LABELS_SUN_FIRST.map((label, idx) => {
                 const selected = daysOfWeek.includes(idx);
                 return (
-                  <button
+                  <motion.button
                     key={label}
                     type="button"
+                    whileTap={{ scale: 0.93 }}
                     onClick={() => toggleDay(idx)}
                     className={`py-2 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
                       selected
@@ -229,7 +253,7 @@ export function HabitModal({ initialHabit, onClose, onSave }: HabitModalProps) {
                     }`}
                   >
                     {label}
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
@@ -318,16 +342,17 @@ export function HabitModal({ initialHabit, onClose, onSave }: HabitModalProps) {
             >
               Hủy
             </button>
-            <button
+            <motion.button
               id="btn-save-habit"
               type="submit"
+              whileTap={{ scale: 0.96 }}
               className="px-4 py-2 rounded-lg text-xs font-medium bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors cursor-pointer"
             >
               {initialHabit ? 'Lưu thay đổi' : 'Tạo thói quen'}
-            </button>
+            </motion.button>
           </div>
         </form>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }

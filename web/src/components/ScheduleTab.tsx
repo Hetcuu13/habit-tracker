@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import type { Habit, HabitStore, TodoItem } from '../types/habit';
 import {
   WEEKDAY_LABELS_SUN_FIRST,
@@ -12,6 +13,7 @@ import {
   toLocalDateStr,
 } from '../utils/date';
 import { getHabitTargetTimes, isHabitScheduledOnDate } from '../utils/habits';
+import { EASE_QUIET } from '../utils/motion';
 
 interface ScheduleTabProps {
   store: HabitStore;
@@ -127,9 +129,10 @@ export function ScheduleTab({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
+          <motion.button
             id="btn-toggle-early-reminders"
             type="button"
+            whileTap={{ scale: 0.96 }}
             onClick={() => setShowEarlyReminders((v) => !v)}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
               showEarlyReminders
@@ -138,32 +141,35 @@ export function ScheduleTab({
             }`}
           >
             Nhắc trước 1h: {showEarlyReminders ? 'Bật' : 'Ẩn'}
-          </button>
+          </motion.button>
 
           <div className="flex items-center gap-1">
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.92 }}
               onClick={() => onSelectDate(shiftDate(selectedDate, -7))}
               className="p-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
               aria-label="Tuần trước"
             >
               <ChevronLeft className="w-4 h-4" strokeWidth={1.75} />
-            </button>
-            <button
+            </motion.button>
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.96 }}
               onClick={() => onSelectDate(todayStr)}
               className="px-2.5 py-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-xs font-medium hover:bg-[var(--bg-surface-muted)] cursor-pointer"
             >
               Tuần này
-            </button>
-            <button
+            </motion.button>
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.92 }}
               onClick={() => onSelectDate(shiftDate(selectedDate, 7))}
               className="p-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
               aria-label="Tuần sau"
             >
               <ChevronRight className="w-4 h-4" strokeWidth={1.75} />
-            </button>
+            </motion.button>
           </div>
         </div>
       </div>
@@ -268,34 +274,41 @@ export function ScheduleTab({
                       )}
 
                       {/* 1-hour early reminder markers (cross-midnight preserved) */}
-                      {showEarlyReminders &&
-                        blocks.map((block) => {
-                          if (!block.reminderEnabled || !block.remindTime) return null;
-                          const remindMins = (((block.startMinutes - leadMinutes) % 1440) + 1440) % 1440;
-                          const topPx = (remindMins / 60) * HOUR_HEIGHT;
+                      <AnimatePresence initial={false}>
+                        {showEarlyReminders &&
+                          blocks.map((block) => {
+                            if (!block.reminderEnabled || !block.remindTime) return null;
+                            const remindMins = (((block.startMinutes - leadMinutes) % 1440) + 1440) % 1440;
+                            const topPx = (remindMins / 60) * HOUR_HEIGHT;
 
-                          return (
-                            <div
-                              key={`rem-${block.id}`}
-                              className="absolute inset-x-1 z-10 pointer-events-none rounded-md px-1.5 py-0.5 text-[10px] leading-[1.35] truncate border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] tabular-nums"
-                              style={{ top: `${topPx}px` }}
-                              title={`Nhắc trước 1 tiếng (${block.remindTime}) cho ${block.title}`}
-                            >
-                              Nhắc {block.remindTime} · {block.title}
-                            </div>
-                          );
-                        })}
+                            return (
+                              <motion.div
+                                key={`rem-${block.id}`}
+                                initial={{ opacity: 0, y: -3 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -3 }}
+                                transition={EASE_QUIET}
+                                className="absolute inset-x-1 z-10 pointer-events-none rounded-md px-1.5 py-0.5 text-[10px] leading-[1.35] truncate border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-secondary)] tabular-nums"
+                                style={{ top: `${topPx}px` }}
+                                title={`Nhắc trước 1 tiếng (${block.remindTime}) cho ${block.title}`}
+                              >
+                                Nhắc {block.remindTime} · {block.title}
+                              </motion.div>
+                            );
+                          })}
+                      </AnimatePresence>
 
-                      {/* Scheduled Habit & Todo Blocks (no left color stripe, unified single accent) */}
+                      {/* Scheduled Habit & Todo Blocks */}
                       {blocks.map((block) => {
                         const topPx = (block.startMinutes / 60) * HOUR_HEIGHT + 1;
                         const heightPx = Math.max(24, (block.durationMinutes / 60) * HOUR_HEIGHT - 2);
                         const isHabit = block.kind === 'habit';
 
                         return (
-                          <button
+                          <motion.button
                             key={block.id}
                             type="button"
+                            whileTap={{ scale: 0.98 }}
                             onClick={(e) => {
                               e.stopPropagation();
                               if (block.habit) onEditHabitClick(block.habit);
@@ -318,7 +331,7 @@ export function ScheduleTab({
                             <div className="text-[10px] leading-[1.3] text-[var(--text-secondary)] tabular-nums truncate mt-0.5">
                               {block.targetTime} · {block.durationMinutes}p
                             </div>
-                          </button>
+                          </motion.button>
                         );
                       })}
                     </div>

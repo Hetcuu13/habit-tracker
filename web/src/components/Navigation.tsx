@@ -10,7 +10,9 @@ import {
   SunMoon,
   Timer,
 } from 'lucide-react';
+import { motion } from 'motion/react';
 import type { TabId, ThemeMode } from '../types/habit';
+import { SPRING_SNAPPY } from '../utils/motion';
 
 interface NavigationProps {
   activeTab: TabId;
@@ -78,57 +80,69 @@ export function Navigation({
             const Icon = item.icon;
             const active = activeTab === item.id;
             return (
-              <button
+              <motion.button
                 key={item.id}
                 id={`nav-desktop-${item.id}`}
                 type="button"
+                whileTap={{ scale: 0.98 }}
                 onClick={() => onSelectTab(item.id)}
-                className={`flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer ${
+                className={`relative flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13.5px] font-medium transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                    ? 'text-[var(--accent-text)]'
                     : 'text-[var(--text-secondary)] hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" strokeWidth={1.75} />
-                <span className="leading-[1.4]">{item.label}</span>
-              </button>
+                {active && (
+                  <motion.span
+                    layoutId="desktop-nav-active"
+                    transition={SPRING_SNAPPY}
+                    className="absolute inset-0 rounded-lg bg-[var(--accent-soft)]"
+                    aria-hidden="true"
+                  />
+                )}
+                <Icon className="relative z-10 w-4 h-4 shrink-0" strokeWidth={1.75} />
+                <span className="relative z-10 leading-[1.4]">{item.label}</span>
+              </motion.button>
             );
           })}
         </nav>
 
         <div className="flex flex-col gap-0.5 pt-3 border-t border-[var(--border-subtle)]">
           {canInstallPwa && (
-            <button
+            <motion.button
               id="btn-install-pwa-desktop"
               type="button"
+              whileTap={{ scale: 0.97 }}
               onClick={onInstallPwa}
               className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] transition-colors cursor-pointer mb-1"
             >
               <Download className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
               <span>Cài đặt ứng dụng</span>
-            </button>
+            </motion.button>
           )}
 
-          <button
+          <motion.button
             id="btn-theme-cycle-desktop"
             type="button"
+            whileTap={{ scale: 0.98 }}
             onClick={onCycleThemeMode}
             className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
             title="Chuyển nhanh: Sáng / Tối / Hệ thống / Theo giờ"
           >
             <ThemeIcon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
             <span className="truncate leading-[1.4]">Giao diện: {themeLabel}</span>
-          </button>
+          </motion.button>
 
-          <button
+          <motion.button
             id="btn-open-settings-desktop"
             type="button"
+            whileTap={{ scale: 0.98 }}
             onClick={onOpenSettings}
             className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
           >
             <Settings className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
             <span className="leading-[1.4]">Cài đặt &amp; đồng bộ</span>
-          </button>
+          </motion.button>
         </div>
       </aside>
 
@@ -142,18 +156,27 @@ export function Navigation({
             const Icon = item.icon;
             const active = activeTab === item.id;
             return (
-              <button
+              <motion.button
                 key={item.id}
                 id={`nav-mobile-${item.id}`}
                 type="button"
+                whileTap={{ scale: 0.94 }}
                 onClick={() => onSelectTab(item.id)}
-                className={`flex flex-col items-center justify-center gap-1 py-2.5 transition-colors cursor-pointer ${
+                className={`relative flex flex-col items-center justify-center gap-1 py-2.5 transition-colors cursor-pointer ${
                   active ? 'text-[var(--accent-text)]' : 'text-[var(--text-secondary)]'
                 }`}
               >
+                {active && (
+                  <motion.span
+                    layoutId="mobile-nav-indicator"
+                    transition={SPRING_SNAPPY}
+                    className="absolute top-0 inset-x-5 h-0.5 rounded-full bg-[var(--accent)]"
+                    aria-hidden="true"
+                  />
+                )}
                 <Icon className="w-[19px] h-[19px]" strokeWidth={active ? 2 : 1.75} />
                 <span className="text-[11px] font-medium leading-[1.3]">{item.label}</span>
-              </button>
+              </motion.button>
             );
           })}
         </div>

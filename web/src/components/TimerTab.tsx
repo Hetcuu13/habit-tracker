@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Pause, Play, RotateCcw } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import type { Habit, HabitStore } from '../types/habit';
 import { formatClockMMSS, toLocalDateStr } from '../utils/date';
+import { EASE_QUIET, SPRING_GENTLE, SPRING_SNAPPY } from '../utils/motion';
 
 interface TimerTabProps {
   store: HabitStore;
@@ -146,7 +148,7 @@ export function TimerTab({ store, onLogMinutesToHabit }: TimerTabProps) {
 
   return (
     <div className="space-y-6 max-w-xl mx-auto">
-      {/* Header & Mode Switcher */}
+      {/* Header & Motion Segmented Mode Switcher */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-[-0.02em] leading-[1.3]">Hẹn giờ</h1>
@@ -159,34 +161,39 @@ export function TimerTab({ store, onLogMinutesToHabit }: TimerTabProps) {
           className="inline-flex p-0.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
           role="tablist"
         >
-          <button
-            id="timer-mode-countdown"
-            type="button"
-            role="tab"
-            aria-selected={mode === 'countdown'}
-            onClick={() => switchMode('countdown')}
-            className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-              mode === 'countdown'
-                ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            Đếm ngược
-          </button>
-          <button
-            id="timer-mode-stopwatch"
-            type="button"
-            role="tab"
-            aria-selected={mode === 'stopwatch'}
-            onClick={() => switchMode('stopwatch')}
-            className={`px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-              mode === 'stopwatch'
-                ? 'bg-[var(--accent)] text-[var(--accent-fg)]'
-                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-            }`}
-          >
-            Bấm giờ
-          </button>
+          {(
+            [
+              { id: 'countdown', label: 'Đếm ngược' },
+              { id: 'stopwatch', label: 'Bấm giờ' },
+            ] as const
+          ).map((opt) => {
+            const active = mode === opt.id;
+            return (
+              <button
+                key={opt.id}
+                id={`timer-mode-${opt.id}`}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => switchMode(opt.id)}
+                className={`relative px-3 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                  active
+                    ? 'text-[var(--accent-fg)]'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="timer-mode-active"
+                    transition={SPRING_SNAPPY}
+                    className="absolute inset-0 rounded-md bg-[var(--accent)]"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="relative z-10">{opt.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -203,7 +210,7 @@ export function TimerTab({ store, onLogMinutesToHabit }: TimerTabProps) {
                 stroke="var(--border-subtle)"
                 strokeWidth="6"
               />
-              <circle
+              <motion.circle
                 cx="120"
                 cy="120"
                 r={radius}
@@ -212,8 +219,9 @@ export function TimerTab({ store, onLogMinutesToHabit }: TimerTabProps) {
                 strokeWidth="6"
                 strokeLinecap="round"
                 strokeDasharray={circumference}
-                strokeDashoffset={dashOffset}
-                className="transition-all duration-300 ease-out"
+                initial={false}
+                animate={{ strokeDashoffset: dashOffset }}
+                transition={SPRING_GENTLE}
               />
             </svg>
 
@@ -235,53 +243,65 @@ export function TimerTab({ store, onLogMinutesToHabit }: TimerTabProps) {
             </div>
           </div>
 
-          {mode === 'countdown' && (
-            <div className="flex flex-wrap items-center justify-center gap-1.5 mt-6">
-              {PRESET_MINUTES.map((mins) => (
-                <button
-                  key={mins}
-                  type="button"
-                  onClick={() => applyPreset(mins)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-medium tabular-nums border transition-colors cursor-pointer ${
-                    countdownMinutes === mins
-                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                  }`}
-                >
-                  {mins} phút
-                </button>
-              ))}
+          <AnimatePresence initial={false}>
+            {mode === 'countdown' && (
+              <motion.div
+                key="countdown-presets"
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={EASE_QUIET}
+                className="flex flex-wrap items-center justify-center gap-1.5 mt-6"
+              >
+                {PRESET_MINUTES.map((mins) => (
+                  <motion.button
+                    key={mins}
+                    type="button"
+                    whileTap={{ scale: 0.94 }}
+                    onClick={() => applyPreset(mins)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium tabular-nums border transition-colors cursor-pointer ${
+                      countdownMinutes === mins
+                        ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                        : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                    }`}
+                  >
+                    {mins} phút
+                  </motion.button>
+                ))}
 
-              <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]">
-                <span>Tùy chỉnh</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={240}
-                  value={countdownMinutes}
-                  onChange={(e) => applyPreset(Number(e.target.value) || 1)}
-                  className="w-11 bg-transparent text-center font-medium text-[var(--text-primary)] tabular-nums focus:outline-none"
-                />
-                <span>p</span>
-              </label>
-            </div>
-          )}
+                <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--border-subtle)] text-xs text-[var(--text-secondary)]">
+                  <span>Tùy chỉnh</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={240}
+                    value={countdownMinutes}
+                    onChange={(e) => applyPreset(Number(e.target.value) || 1)}
+                    className="w-11 bg-transparent text-center font-medium text-[var(--text-primary)] tabular-nums focus:outline-none"
+                  />
+                  <span>p</span>
+                </label>
+              </motion.div>
+            )}
+          </AnimatePresence>
 
           {/* Playback Controls */}
           <div className="flex items-center gap-2.5 mt-7">
-            <button
+            <motion.button
               id="btn-timer-reset"
               type="button"
+              whileTap={{ scale: 0.92 }}
               onClick={handleReset}
               className="w-10 h-10 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] transition-colors cursor-pointer"
               aria-label="Đặt lại đồng hồ"
             >
               <RotateCcw className="w-4 h-4" strokeWidth={1.75} />
-            </button>
+            </motion.button>
 
-            <button
+            <motion.button
               id="btn-timer-toggle"
               type="button"
+              whileTap={{ scale: 0.96 }}
               onClick={handleToggleRun}
               className="h-10 px-6 rounded-lg bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] font-medium text-sm inline-flex items-center gap-2 transition-colors cursor-pointer"
             >
@@ -296,11 +316,12 @@ export function TimerTab({ store, onLogMinutesToHabit }: TimerTabProps) {
                   <span>Bắt đầu</span>
                 </>
               )}
-            </button>
+            </motion.button>
 
-            <button
+            <motion.button
               id="btn-timer-save-progress"
               type="button"
+              whileTap={{ scale: 0.95 }}
               onClick={handleSaveElapsedToHabit}
               disabled={!linkedHabitId || elapsedSeconds < 10}
               title={
@@ -314,7 +335,7 @@ export function TimerTab({ store, onLogMinutesToHabit }: TimerTabProps) {
             >
               <Check className="w-3.5 h-3.5 text-[var(--accent-text)]" strokeWidth={2} />
               <span>Lưu +{loggableMinutes}p</span>
-            </button>
+            </motion.button>
           </div>
         </div>
 

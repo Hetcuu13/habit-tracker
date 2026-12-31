@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Monitor, Moon, RefreshCw, Settings, Sun, SunMoon } from 'lucide-react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import type { AppSettings, Habit, HabitStore, HabitType, TabId, ThemeMode, TodoItem } from './types/habit';
+import { EASE_QUIET, SPRING_GENTLE, TAB_VARIANTS } from './utils/motion';
 import { getMondayOfWeek, toLocalDateStr } from './utils/date';
 import { getWeeklySkipQuota } from './utils/habits';
 import {
@@ -534,174 +536,206 @@ export function App() {
           : Sun;
 
   return (
-    <div className="min-h-dvh flex flex-col md:flex-row bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      <Navigation
-        activeTab={activeTab}
-        onSelectTab={setActiveTab}
-        themeMode={store.settings.theme.mode}
-        resolvedTheme={resolvedTheme}
-        onCycleThemeMode={handleCycleThemeMode}
-        onOpenSettings={() => setSettingsOpen(true)}
-        syncBadgeLabel={syncBadgeLabel}
-        canInstallPwa={Boolean(installPrompt)}
-        onInstallPwa={handleInstallPwa}
-      />
-
-      {/* Mobile Top Header */}
-      <header className="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)]">
-        <div className="min-w-0">
-          <div className="font-semibold text-[15px] tracking-[-0.01em] leading-[1.3]">
-            Nhịp Sống
-          </div>
-          <div className="text-[11px] text-[var(--text-secondary)] leading-[1.35] truncate">
-            {syncBadgeLabel}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1">
-          {localApiConnected && (
-            <button
-              type="button"
-              onClick={handleReloadLocalApi}
-              className="p-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
-              aria-label="Tải lại từ habits.json"
-            >
-              <RefreshCw className="w-4 h-4" strokeWidth={1.75} />
-            </button>
-          )}
-          <button
-            id="btn-theme-cycle-mobile"
-            type="button"
-            onClick={handleCycleThemeMode}
-            className="p-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
-            aria-label="Đổi chế độ giao diện"
-          >
-            <ThemeIcon className="w-4 h-4" strokeWidth={1.75} />
-          </button>
-          <button
-            id="btn-open-settings-mobile"
-            type="button"
-            onClick={() => setSettingsOpen(true)}
-            className="p-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
-            aria-label="Cài đặt"
-          >
-            <Settings className="w-4 h-4" strokeWidth={1.75} />
-          </button>
-        </div>
-      </header>
-
-      {/* Main Content Area */}
-      <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-8 pb-24 md:pb-12">
-        {activeTab === 'today' && (
-          <TodayTab
-            store={store}
-            selectedDate={selectedDate}
-            onSelectDate={setSelectedDate}
-            onToggleBooleanHabit={handleToggleBooleanHabit}
-            onIncrementCounterHabit={handleIncrementCounterHabit}
-            onResetQuitHabit={handleResetQuitHabit}
-            onToggleSkipHabit={handleToggleSkipHabit}
-            onAddHabitClick={() => {
-              setEditingHabit(null);
-              setHabitModalOpen(true);
-            }}
-            onEditHabitClick={(habit) => {
-              setEditingHabit(habit);
-              setHabitModalOpen(true);
-            }}
-            onDeleteHabit={handleDeleteHabit}
-            onAddTodoClick={(defaultDate) =>
-              setTodoModalState({ open: true, todo: null, defaultDate, defaultTime: '09:00' })
-            }
-            onQuickAddTodo={handleQuickAddTodo}
-            onToggleTodo={handleToggleTodo}
-            onEditTodoClick={(todo) =>
-              setTodoModalState({ open: true, todo, defaultDate: todo.date, defaultTime: todo.time })
-            }
-            onDeleteTodo={handleDeleteTodo}
-          />
-        )}
-
-        {activeTab === 'reports' && <ReportsTab store={store} />}
-
-        {activeTab === 'schedule' && (
-          <ScheduleTab
-            store={store}
-            selectedDate={selectedDate}
-            onSelectDate={setSelectedDate}
-            onEditHabitClick={(habit) => {
-              setEditingHabit(habit);
-              setHabitModalOpen(true);
-            }}
-            onEditTodoClick={(todo) =>
-              setTodoModalState({ open: true, todo, defaultDate: todo.date, defaultTime: todo.time })
-            }
-            onCreateTodoAtSlot={(dateStr, time) =>
-              setTodoModalState({ open: true, todo: null, defaultDate: dateStr, defaultTime: time })
-            }
-          />
-        )}
-
-        {activeTab === 'timer' && (
-          <TimerTab store={store} onLogMinutesToHabit={handleLogMinutesFromTimer} />
-        )}
-      </main>
-
-      {/* Modals */}
-      {habitModalOpen && (
-        <HabitModal
-          initialHabit={editingHabit}
-          onClose={() => {
-            setHabitModalOpen(false);
-            setEditingHabit(null);
-          }}
-          onSave={handleSaveHabit}
-        />
-      )}
-
-      {todoModalState.open && (
-        <TodoModal
-          initialTodo={todoModalState.todo}
-          defaultDate={todoModalState.defaultDate}
-          defaultTime={todoModalState.defaultTime}
-          onClose={() => setTodoModalState((prev) => ({ ...prev, open: false, todo: null }))}
-          onSave={handleSaveTodo}
-        />
-      )}
-
-      {settingsOpen && (
-        <SettingsModal
-          store={store}
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-dvh flex flex-col md:flex-row bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+        <Navigation
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          themeMode={store.settings.theme.mode}
           resolvedTheme={resolvedTheme}
-          localApiConnected={localApiConnected}
-          linkedFileName={linkedFileName}
-          notificationPermission={notificationPermission}
-          onUpdateSettings={handleUpdateSettings}
-          onRequestNotificationPermission={requestNotificationPermission}
-          onSendTestNotification={sendTestNotification}
-          onExportJson={() => {
-            downloadHabitsJson(store);
-            showToast('Đã xuất tệp habits.json.');
-          }}
-          onImportJson={handleImportJson}
-          onLinkLocalFile={handleLinkLocalFile}
-          onReloadLocalApi={handleReloadLocalApi}
-          onGithubPull={handleGithubPull}
-          onGithubPush={handleGithubPush}
-          onClose={() => setSettingsOpen(false)}
+          onCycleThemeMode={handleCycleThemeMode}
+          onOpenSettings={() => setSettingsOpen(true)}
+          syncBadgeLabel={syncBadgeLabel}
+          canInstallPwa={Boolean(installPrompt)}
+          onInstallPwa={handleInstallPwa}
         />
-      )}
 
-      {/* Flat Toast Notification */}
-      {toastMessage && (
-        <div
-          role="status"
-          className="fixed bottom-20 md:bottom-6 right-4 left-4 md:left-auto z-50 md:max-w-sm px-4 py-2.5 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] text-xs font-medium border border-[var(--border-strong)]"
-        >
-          {toastMessage}
-        </div>
-      )}
-    </div>
+        {/* Mobile Top Header */}
+        <header className="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-[var(--bg-surface)] border-b border-[var(--border-subtle)]">
+          <div className="min-w-0">
+            <div className="font-semibold text-[15px] tracking-[-0.01em] leading-[1.3]">
+              Nhịp Sống
+            </div>
+            <div className="text-[11px] text-[var(--text-secondary)] leading-[1.35] truncate">
+              {syncBadgeLabel}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1">
+            {localApiConnected && (
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.92 }}
+                onClick={handleReloadLocalApi}
+                className="p-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
+                aria-label="Tải lại từ habits.json"
+              >
+                <RefreshCw className="w-4 h-4" strokeWidth={1.75} />
+              </motion.button>
+            )}
+            <motion.button
+              id="btn-theme-cycle-mobile"
+              type="button"
+              whileTap={{ scale: 0.92 }}
+              onClick={handleCycleThemeMode}
+              className="p-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
+              aria-label="Đổi chế độ giao diện"
+            >
+              <ThemeIcon className="w-4 h-4" strokeWidth={1.75} />
+            </motion.button>
+            <motion.button
+              id="btn-open-settings-mobile"
+              type="button"
+              whileTap={{ scale: 0.92 }}
+              onClick={() => setSettingsOpen(true)}
+              className="p-2 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
+              aria-label="Cài đặt"
+            >
+              <Settings className="w-4 h-4" strokeWidth={1.75} />
+            </motion.button>
+          </div>
+        </header>
+
+        {/* Main Content Area */}
+        <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-8 pb-24 md:pb-12">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={activeTab}
+              variants={TAB_VARIANTS}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              transition={EASE_QUIET}
+            >
+              {activeTab === 'today' && (
+                <TodayTab
+                  store={store}
+                  selectedDate={selectedDate}
+                  onSelectDate={setSelectedDate}
+                  onToggleBooleanHabit={handleToggleBooleanHabit}
+                  onIncrementCounterHabit={handleIncrementCounterHabit}
+                  onResetQuitHabit={handleResetQuitHabit}
+                  onToggleSkipHabit={handleToggleSkipHabit}
+                  onAddHabitClick={() => {
+                    setEditingHabit(null);
+                    setHabitModalOpen(true);
+                  }}
+                  onEditHabitClick={(habit) => {
+                    setEditingHabit(habit);
+                    setHabitModalOpen(true);
+                  }}
+                  onDeleteHabit={handleDeleteHabit}
+                  onAddTodoClick={(defaultDate) =>
+                    setTodoModalState({ open: true, todo: null, defaultDate, defaultTime: '09:00' })
+                  }
+                  onQuickAddTodo={handleQuickAddTodo}
+                  onToggleTodo={handleToggleTodo}
+                  onEditTodoClick={(todo) =>
+                    setTodoModalState({ open: true, todo, defaultDate: todo.date, defaultTime: todo.time })
+                  }
+                  onDeleteTodo={handleDeleteTodo}
+                />
+              )}
+
+              {activeTab === 'reports' && <ReportsTab store={store} />}
+
+              {activeTab === 'schedule' && (
+                <ScheduleTab
+                  store={store}
+                  selectedDate={selectedDate}
+                  onSelectDate={setSelectedDate}
+                  onEditHabitClick={(habit) => {
+                    setEditingHabit(habit);
+                    setHabitModalOpen(true);
+                  }}
+                  onEditTodoClick={(todo) =>
+                    setTodoModalState({ open: true, todo, defaultDate: todo.date, defaultTime: todo.time })
+                  }
+                  onCreateTodoAtSlot={(dateStr, time) =>
+                    setTodoModalState({ open: true, todo: null, defaultDate: dateStr, defaultTime: time })
+                  }
+                />
+              )}
+
+              {activeTab === 'timer' && (
+                <TimerTab store={store} onLogMinutesToHabit={handleLogMinutesFromTimer} />
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </main>
+
+        {/* Modals */}
+        <AnimatePresence>
+          {habitModalOpen && (
+            <HabitModal
+              key="habit-modal"
+              initialHabit={editingHabit}
+              onClose={() => {
+                setHabitModalOpen(false);
+                setEditingHabit(null);
+              }}
+              onSave={handleSaveHabit}
+            />
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {todoModalState.open && (
+            <TodoModal
+              key="todo-modal"
+              initialTodo={todoModalState.todo}
+              defaultDate={todoModalState.defaultDate}
+              defaultTime={todoModalState.defaultTime}
+              onClose={() => setTodoModalState((prev) => ({ ...prev, open: false, todo: null }))}
+              onSave={handleSaveTodo}
+            />
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {settingsOpen && (
+            <SettingsModal
+              key="settings-modal"
+              store={store}
+              resolvedTheme={resolvedTheme}
+              localApiConnected={localApiConnected}
+              linkedFileName={linkedFileName}
+              notificationPermission={notificationPermission}
+              onUpdateSettings={handleUpdateSettings}
+              onRequestNotificationPermission={requestNotificationPermission}
+              onSendTestNotification={sendTestNotification}
+              onExportJson={() => {
+                downloadHabitsJson(store);
+                showToast('Đã xuất tệp habits.json.');
+              }}
+              onImportJson={handleImportJson}
+              onLinkLocalFile={handleLinkLocalFile}
+              onReloadLocalApi={handleReloadLocalApi}
+              onGithubPull={handleGithubPull}
+              onGithubPush={handleGithubPush}
+              onClose={() => setSettingsOpen(false)}
+            />
+          )}
+        </AnimatePresence>
+
+        {/* Flat Toast Notification */}
+        <AnimatePresence>
+          {toastMessage && (
+            <motion.div
+              key={toastMessage}
+              role="status"
+              initial={{ opacity: 0, y: 12, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.98 }}
+              transition={SPRING_GENTLE}
+              className="fixed bottom-20 md:bottom-6 right-4 left-4 md:left-auto z-50 md:max-w-sm px-4 py-2.5 rounded-lg bg-[var(--text-primary)] text-[var(--bg-canvas)] text-xs font-medium border border-[var(--border-strong)]"
+            >
+              {toastMessage}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </MotionConfig>
   );
 }
 

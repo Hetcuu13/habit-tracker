@@ -1,11 +1,19 @@
 import { useRef, useState } from 'react';
 import { Download, Monitor, Moon, RefreshCw, Sun, SunMoon, Upload, X } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
 import type { AppSettings, HabitStore, ThemeMode } from '../types/habit';
 import {
   getSavedGithubToken,
   isFileSystemAccessSupported,
   saveGithubToken,
 } from '../services/storage';
+import {
+  EASE_BACKDROP,
+  EASE_QUIET,
+  MODAL_PANEL_VARIANTS,
+  SPRING_GENTLE,
+  SPRING_SNAPPY,
+} from '../utils/motion';
 
 interface SettingsModalProps {
   store: HabitStore;
@@ -74,14 +82,23 @@ export function SettingsModal({
   };
 
   return (
-    <div
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={EASE_BACKDROP}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/35 p-0 sm:p-4"
       onClick={onClose}
     >
-      <div
+      <motion.div
         role="dialog"
         aria-modal="true"
         aria-label="Cài đặt và đồng bộ"
+        variants={MODAL_PANEL_VARIANTS}
+        initial="initial"
+        animate="animate"
+        exit="exit"
+        transition={SPRING_GENTLE}
         className="w-full sm:max-w-xl rounded-t-2xl sm:rounded-2xl surface-panel max-h-[90dvh] overflow-y-auto divide-y divide-[var(--border-subtle)]"
         onClick={(e) => e.stopPropagation()}
       >
@@ -93,17 +110,18 @@ export function SettingsModal({
               Giao diện, thông báo nhắc trước 1 tiếng và tệp habits.json
             </p>
           </div>
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.9 }}
             onClick={onClose}
             className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
             aria-label="Đóng"
           >
             <X className="w-4 h-4" strokeWidth={1.75} />
-          </button>
+          </motion.button>
         </div>
 
-        {/* 1. Theme Modes: Light / Dark / System / Scheduled Auto */}
+        {/* 1. Theme Modes */}
         <section className="px-5 py-5 sm:px-6 space-y-3.5">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-semibold uppercase tracking-[0.05em] text-[var(--text-secondary)]">
@@ -129,62 +147,82 @@ export function SettingsModal({
               const Icon = opt.icon;
               const active = theme.mode === opt.id;
               return (
-                <button
+                <motion.button
                   key={opt.id}
                   id={`settings-theme-${opt.id}`}
                   type="button"
+                  whileTap={{ scale: 0.97 }}
                   onClick={() => setThemeMode(opt.id)}
-                  className={`flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                  className={`relative flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
                     active
-                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-text)]'
+                      ? 'border-transparent text-[var(--accent-text)]'
                       : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)]'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
-                  <span>{opt.label}</span>
-                </button>
+                  {active && (
+                    <motion.span
+                      layoutId="settings-theme-active"
+                      transition={SPRING_SNAPPY}
+                      className="absolute inset-0 rounded-lg border border-[var(--accent)] bg-[var(--accent-soft)]"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <Icon className="relative z-10 w-3.5 h-3.5 shrink-0" strokeWidth={1.75} />
+                  <span className="relative z-10">{opt.label}</span>
+                </motion.button>
               );
             })}
           </div>
 
-          {theme.mode === 'auto' && (
-            <div className="grid grid-cols-2 gap-3 pt-1">
-              <div>
-                <label className="block text-xs text-[var(--text-secondary)] mb-1">
-                  Bắt đầu Chế độ Sáng
-                </label>
-                <input
-                  id="input-light-start"
-                  type="time"
-                  value={theme.lightStart}
-                  onChange={(e) =>
-                    onUpdateSettings((prev) => ({
-                      ...prev,
-                      theme: { ...prev.theme, lightStart: e.target.value || '06:00' },
-                    }))
-                  }
-                  className="w-full px-3 py-1.5 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] focus:border-[var(--accent)] tabular-nums focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="block text-xs text-[var(--text-secondary)] mb-1">
-                  Bắt đầu Chế độ Tối
-                </label>
-                <input
-                  id="input-dark-start"
-                  type="time"
-                  value={theme.darkStart}
-                  onChange={(e) =>
-                    onUpdateSettings((prev) => ({
-                      ...prev,
-                      theme: { ...prev.theme, darkStart: e.target.value || '18:00' },
-                    }))
-                  }
-                  className="w-full px-3 py-1.5 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] focus:border-[var(--accent)] tabular-nums focus:outline-none"
-                />
-              </div>
-            </div>
-          )}
+          <AnimatePresence initial={false}>
+            {theme.mode === 'auto' && (
+              <motion.div
+                key="auto-theme-hours"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={EASE_QUIET}
+                className="overflow-hidden"
+              >
+                <div className="grid grid-cols-2 gap-3 pt-1">
+                  <div>
+                    <label className="block text-xs text-[var(--text-secondary)] mb-1">
+                      Bắt đầu Chế độ Sáng
+                    </label>
+                    <input
+                      id="input-light-start"
+                      type="time"
+                      value={theme.lightStart}
+                      onChange={(e) =>
+                        onUpdateSettings((prev) => ({
+                          ...prev,
+                          theme: { ...prev.theme, lightStart: e.target.value || '06:00' },
+                        }))
+                      }
+                      className="w-full px-3 py-1.5 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] focus:border-[var(--accent)] tabular-nums focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-[var(--text-secondary)] mb-1">
+                      Bắt đầu Chế độ Tối
+                    </label>
+                    <input
+                      id="input-dark-start"
+                      type="time"
+                      value={theme.darkStart}
+                      onChange={(e) =>
+                        onUpdateSettings((prev) => ({
+                          ...prev,
+                          theme: { ...prev.theme, darkStart: e.target.value || '18:00' },
+                        }))
+                      }
+                      className="w-full px-3 py-1.5 rounded-lg text-sm bg-[var(--bg-surface)] border border-[var(--border-subtle)] focus:border-[var(--accent)] tabular-nums focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </section>
 
         {/* 2. Local Web Notifications */}
@@ -208,21 +246,23 @@ export function SettingsModal({
 
           <div className="flex flex-wrap items-center gap-2">
             {notificationPermission !== 'granted' && notificationPermission !== 'unsupported' && (
-              <button
+              <motion.button
                 type="button"
+                whileTap={{ scale: 0.96 }}
                 onClick={onRequestNotificationPermission}
                 className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] cursor-pointer"
               >
                 Cấp quyền thông báo
-              </button>
+              </motion.button>
             )}
-            <button
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.96 }}
               onClick={onSendTestNotification}
               className="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
             >
               Gửi thử thông báo
-            </button>
+            </motion.button>
             <span className="text-xs text-[var(--text-tertiary)]">
               Trạng thái:{' '}
               {notificationPermission === 'granted'
@@ -254,27 +294,28 @@ export function SettingsModal({
             )}
           </div>
 
-          {/* Export / Import */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button
+            <motion.button
               id="btn-export-json"
               type="button"
+              whileTap={{ scale: 0.97 }}
               onClick={onExportJson}
               className="flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-medium border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-muted)] transition-colors cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" strokeWidth={1.75} />
               <span>Xuất file habits.json</span>
-            </button>
+            </motion.button>
 
-            <button
+            <motion.button
               id="btn-import-json"
               type="button"
+              whileTap={{ scale: 0.97 }}
               onClick={() => fileInputRef.current?.click()}
               className="flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-medium border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-muted)] transition-colors cursor-pointer"
             >
               <Upload className="w-3.5 h-3.5" strokeWidth={1.75} />
               <span>Nhập file habits.json</span>
-            </button>
+            </motion.button>
             <input
               ref={fileInputRef}
               type="file"
@@ -284,7 +325,6 @@ export function SettingsModal({
             />
           </div>
 
-          {/* File System Access API (Desktop Google Drive / OneDrive) */}
           {isFileSystemAccessSupported() && (
             <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--border-subtle)]">
               <div className="min-w-0">
@@ -297,17 +337,17 @@ export function SettingsModal({
                     : 'Chọn tệp habits.json trong thư mục đồng bộ trên máy tính để ghi trực tiếp.'}
                 </p>
               </div>
-              <button
+              <motion.button
                 type="button"
+                whileTap={{ scale: 0.96 }}
                 onClick={onLinkLocalFile}
                 className="px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-muted)] cursor-pointer shrink-0"
               >
                 {linkedFileName ? 'Đổi tệp' : 'Chọn habits.json'}
-              </button>
+              </motion.button>
             </div>
           )}
 
-          {/* GitHub Private Repo Sync */}
           <div className="pt-3 border-t border-[var(--border-subtle)] space-y-2.5">
             <div>
               <div className="text-xs font-medium text-[var(--text-primary)]">
@@ -391,26 +431,28 @@ export function SettingsModal({
             />
 
             <div className="flex flex-wrap gap-2 pt-0.5">
-              <button
+              <motion.button
                 type="button"
                 disabled={syncBusy}
+                whileTap={{ scale: 0.96 }}
                 onClick={() => handleGithubAction('pull')}
                 className="px-3.5 py-2 rounded-lg text-xs font-medium border border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-muted)] disabled:opacity-50 cursor-pointer"
               >
                 Tải về từ GitHub
-              </button>
-              <button
+              </motion.button>
+              <motion.button
                 type="button"
                 disabled={syncBusy}
+                whileTap={{ scale: 0.96 }}
                 onClick={() => handleGithubAction('push')}
                 className="px-3.5 py-2 rounded-lg text-xs font-medium bg-[var(--accent)] text-[var(--accent-fg)] hover:bg-[var(--accent-hover)] disabled:opacity-50 cursor-pointer"
               >
                 Đẩy lên GitHub
-              </button>
+              </motion.button>
             </div>
           </div>
         </section>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }
